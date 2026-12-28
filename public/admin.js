@@ -32,9 +32,6 @@ function showRates(){
  Array.from($('#rates').children).forEach((row,i)=>row.hidden=services[i].item!==+rateGroup.value)
 }
 rateGroup.value='0';rateGroup.onchange=showRates;showRates()
-store.addEventListener('invalid',e=>{
- const i=Number(e.target.name.match(/\d+$/)?.[0]);if(services[i]){rateGroup.value=services[i].item;showRates()}
-},true)
 async function loadProfile(){
  const {db,f}=await session
  try{

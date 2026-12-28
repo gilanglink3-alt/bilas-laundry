@@ -30,33 +30,24 @@ function setupSlides(box){
  const glass=()=>header.classList.toggle('glass',scrollY>8)
  addEventListener('scroll',glass,{passive:true});glass()
  let current=0,busy=false
- const slots=[-1,0,1].map(()=>{
-  const fig=document.createElement('figure'),cap=document.createElement('figcaption'),media=document.createElement('div')
-  media.className='media';cap.append(document.createElement('span'),document.createElement('small'))
-  fig.append(cap,media);stage.append(fig);return {fig,cap,media}
- })
+ const slots=[-1,0,1].map(()=>stage.appendChild(document.createElement('figure')))
  async function show(){
   if(busy)return
   busy=true
   const frames=slots.map((slot,i)=>{
-   const it=items[(current+i-1+items.length)%items.length],img=document.createElement('img')
-   img.src=`asset/${it.photo}.webp`;img.width=600;img.height=500
-   return {slot,it,img}
+   const it=items[(current+i-1+items.length)%items.length],layer=document.createElement('div')
+   layer.innerHTML=`<figcaption>${it.name}<small>per ${it.unit}</small></figcaption><img src="asset/${it.photo}.webp" alt="" width="600" height="500">`
+   return layer
   })
-  await Promise.allSettled(frames.map(f=>f.img.decode()))
-  frames.forEach(({slot,it,img})=>{
-   slot.cap.firstChild.textContent=it.name
-   slot.cap.lastChild.textContent='per '+it.unit
-   if(!img.naturalWidth)return
-   const old=slot.media.lastChild
-   slot.media.append(img)
-   if(!old){img.animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'scale(1)'}],{duration:600,easing:'cubic-bezier(.2,.8,.2,1)'})}
-   else if(reduce.matches)old.remove()
-   else{
-    const fade=old.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(1.03)'}],{duration:700,easing:'ease-in-out',fill:'forwards'})
-    fade.onfinish=()=>old.remove()
-    img.animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'scale(1)'}],{duration:700,easing:'cubic-bezier(.2,.8,.2,1)'})
-   }
+  if(current)await Promise.allSettled(frames.map(el=>el.lastChild.decode()))
+  frames.forEach((layer,i)=>{
+   const slot=slots[i],old=slot.firstChild
+   if(old&&!layer.lastChild.naturalWidth)return
+   slot.append(layer)
+   if(!old)return
+   if(reduce.matches){old.remove();return}
+   const fade=old.animate([{opacity:1},{opacity:0}],{duration:760,easing:'ease-in-out',fill:'forwards'})
+   fade.onfinish=()=>old.remove()
   })
   busy=false
  }
