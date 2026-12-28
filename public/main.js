@@ -3,40 +3,48 @@ menu.onclick=()=>menu.setAttribute('aria-expanded',menu.getAttribute('aria-expan
 document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.setAttribute('aria-expanded','false')})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.getAttribute('aria-expanded')==='true'){menu.setAttribute('aria-expanded','false');menu.focus()}})
 document.addEventListener('focusin',e=>{if(!e.target.closest('header'))menu.setAttribute('aria-expanded','false')})
-let rates=[],durations=[],group=0,day=null
+let rates=[],durations=[],selectedItem=0,day=null
 const cart=new Map(),basket=$('#basket')
 document.addEventListener('error',e=>{if(e.target instanceof HTMLImageElement&&!e.target.src.endsWith('logo.svg'))e.target.src='logo.svg'},true)
-$('#categories').innerHTML=groups.map(([title],i)=>`<button data-group="${i}"><img alt="" src="asset/${['iron','duvet','shoes','express'][i]}.webp"><strong>${title}</strong></button>`).join('')
-$('#categories').onclick=e=>{const btn=e.target.closest('button');if(btn){group=Number(btn.dataset.group);catalog()}}
+$('#items').innerHTML=items.map((it,i)=>`<button data-item="${i}"><img alt="" src="asset/${it.photo}.webp"><strong>${it.name}</strong></button>`).join('')
+$('#items').onclick=e=>{const btn=e.target.closest('button');if(btn){selectedItem=Number(btn.dataset.item);renderSteps();$('#treatments').scrollIntoView({block:'nearest'})}}
 function estimate(){
  let total=0,complete=true
- for(const [i,n] of cart){if(!rates[i]||!Number(n))complete=false;else total+=rates[i]*Number(n)}
- $('#estimate').textContent=!cart.size?'Pilih layanan dulu untuk melanjutkan.':complete?'Perkiraan total '+rupiah(total):'Konfirmasi berat dan tarif lewat WhatsApp.'
+ for(const [,{service,qty}] of cart){if(!rates[service]||!Number(qty))complete=false;else total+=rates[service]*Number(qty)}
+ $('#estimate').textContent=!cart.size?'Pilih barang dan perlakuannya dulu.':complete?'Perkiraan total '+rupiah(total):'Konfirmasi berat dan tarif lewat WhatsApp.'
  $('#sent').hidden=true;$('#send').disabled=!cart.size
 }
-function catalog(){
- const [title,ids]=groups[group]
- $('#groupName').textContent=title;$('#groupInfo').textContent=ids.length+' layanan'
- for(const btn of $('#categories').children)btn.setAttribute('aria-pressed',Number(btn.dataset.group)===group)
- $('#catalog').innerHTML=ids.map(i=>{const s=services[i];return `<article><img src="asset/${s.photo}.webp" alt=""><div><h3>${s.name}</h3><p>${s.info}</p><small></small><button data-i="${i}" aria-pressed="${cart.has(i)}" aria-label="Pilih ${s.name}">${rates[i]?rupiah(rates[i])+' / '+s.unit:'Per '+s.unit} <span>${cart.has(i)?'✓ Dipilih':'+ Tambah'}</span></button></div></article>`}).join('')
- Array.from($('#catalog').children).forEach((card,n)=>{card.querySelector('small').textContent=durations[ids[n]]||''})
+function renderSteps(){
+ const it=items[selectedItem],chosen=cart.get(selectedItem)
+ for(const btn of $('#items').children)btn.setAttribute('aria-pressed',Number(btn.dataset.item)===selectedItem)
+ $('#stepName').textContent=it.name
+ $('#stepHint').textContent=chosen?'Sedang dipilih: '+services[chosen.service].treatment:'Pilih satu perlakuan untuk '+it.name.toLowerCase()
+ $('#treatments').innerHTML=itemPlans[selectedItem].map(i=>{
+  const s=services[i],on=chosen?.service===i,dur=durations[i],price=rates[i]
+  return `<button data-service="${i}" aria-pressed="${on}"><span class="tick" aria-hidden="true"></span><div><strong>${s.treatment}${s.express?' <em>Ekspres</em>':''}</strong><p>${s.info}</p><small>${price?rupiah(price)+' / '+s.unit:'Tarif / '+s.unit}${dur?' · '+dur:''}</small></div></button>`
+ }).join('')
  estimate()
+}
+$('#treatments').onclick=e=>{
+ const btn=e.target.closest('button');if(!btn)return
+ const service=Number(btn.dataset.service),prev=cart.get(selectedItem)
+ cart.set(selectedItem,{service,qty:prev?.qty??(services[service].unit==='kg'?'':'1')})
+ renderCart();$(`[data-service="${service}"]`).focus({preventScroll:true})
 }
 function renderCart(){
  $('#cart').replaceChildren()
- for(const [i,n] of cart){
-  const s=services[i],kg=s.unit==='kg',row=document.createElement('div');row.className='item'
-  row.innerHTML=`<div class="row"><strong>${s.name}</strong><button aria-label="Hapus ${s.name}">Hapus</button></div><div class="row"><small>${kg?'Perkiraan kg':s.unit}</small><div class="qty"><button aria-label="Kurangi ${s.name}">−</button><input form="booking" aria-label="Jumlah ${s.name}" type="number" inputmode="${kg?'decimal':'numeric'}" step="${kg?0.01:1}" min="${kg?0.01:1}" max="999" ${kg?'':'required'} placeholder="Nanti"><button aria-label="Tambah ${s.name}">+</button></div></div>`
-  const input=row.querySelector('input'),[del,minus,plus]=row.querySelectorAll('button');input.value=n
-  input.oninput=()=>{cart.set(i,input.value);estimate()}
+ for(const [item,{service,qty}] of cart){
+  const s=services[service],kg=s.unit==='kg',row=document.createElement('div');row.className='item'
+  row.innerHTML=`<div class="row"><strong>${items[item].name} · ${s.treatment}</strong><button aria-label="Hapus ${s.name}">Hapus</button></div><div class="row"><small>${kg?'Perkiraan kg':s.unit}</small><div class="qty"><button aria-label="Kurangi ${s.name}">−</button><input form="booking" aria-label="Jumlah ${s.name}" type="number" inputmode="${kg?'decimal':'numeric'}" step="${kg?0.01:1}" min="${kg?0.01:1}" max="999" ${kg?'':'required'} placeholder="Nanti"><button aria-label="Tambah ${s.name}">+</button></div></div>`
+  const input=row.querySelector('input'),[del,minus,plus]=row.querySelectorAll('button');input.value=qty
+  input.oninput=()=>{cart.get(item).qty=input.value;estimate()}
   for(const [btn,inc] of [[minus,-1],[plus,1]])btn.onclick=()=>{const next=Math.round((Number(input.value)+inc)*100)/100;input.value=next<=0&&kg?'':Math.min(999,Math.max(1,next));input.oninput()}
-  del.onclick=()=>{cart.delete(i);renderCart()};$('#cart').append(row)
+  del.onclick=()=>{cart.delete(item);renderCart()};$('#cart').append(row)
  }
- basket.textContent=`Lihat pesanan · ${cart.size} layanan →`;catalog();toggleBasket()
+ basket.textContent=`Lihat pesanan · ${cart.size} barang →`;renderSteps();toggleBasket()
 }
 function toggleBasket(){const box=$('#layanan').getBoundingClientRect();basket.hidden=!cart.size||box.bottom<120||box.top>innerHeight*.8||$('#pesan').getBoundingClientRect().top<innerHeight*.78}
 addEventListener('scroll',toggleBasket,{passive:true});addEventListener('resize',toggleBasket)
-$('#catalog').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;const i=Number(btn.dataset.i);if(cart.has(i))cart.delete(i);else cart.set(i,services[i].unit==='kg'?'':'1');renderCart();$(`[data-i="${i}"]`).focus({preventScroll:true})}
 renderCart()
 const dialog=$('#calendar'),local=d=>d.toLocaleDateString('id-ID',{dateStyle:'full'})
 function date(offset=0){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate()+offset,12)}
@@ -60,7 +68,7 @@ $('#resetDate').onclick=()=>choose(null);$('#cancel').onclick=()=>dialog.close()
 booking.onsubmit=e=>{
  e.preventDefault();if(!cart.size)return
  if(day&&day<date()){choose(null);$('#custom').click();return}
- const lines=Array.from(cart,([i,n])=>`• ${services[i].name}: ${n?n+' '+services[i].unit:'timbang di gerai'}`)
+ const lines=Array.from(cart,([item,{service,qty}])=>`• ${services[service].name}: ${qty?qty+' '+services[service].unit:'timbang di gerai'}`)
  const text=[`Halo Bilas, saya ${fields.customer.value.trim()}. Saya mau pesan:`,...lines,day&&'Rencana datang: '+local(day),fields.memo.value.trim()&&'Catatan: '+fields.memo.value.trim(),'Boleh konfirmasi tarif, lokasi, dan jadwal selesai?'].filter(Boolean).join('\n')
  const url=wa(businessWA,text);$('#retry').href=url;$('#sent').hidden=false;window.open(url,'_blank','noopener')
 }
@@ -95,7 +103,7 @@ addEventListener('hashchange',link);link()
 async function profile(){
  connection??=connect();const {f,db}=await connection
  const info=(await f.getDoc(f.doc(db,'store','public'))).data();if(!info)return
-  rates=services.map((s,i)=>Number(info.rates?.[i])||0);durations=info.durations||[];catalog()
+ rates=services.map((s,i)=>Number(info.rates?.[i])||0);durations=info.durations||[];renderSteps()
  if(info.address){$('#address').textContent=info.address;$('#address').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(info.address)}
  if(info.hours)$('#hours').textContent=info.hours
 }
