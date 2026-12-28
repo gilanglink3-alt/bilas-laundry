@@ -13,7 +13,28 @@ const session=Promise.all([connect(),sdk('auth')]).then(async ([data,a])=>{
 let orders=[],unsubscribe=()=>{},rates=[],days=[],activeCode=''
 const store=$('#store'),filter=$('#filter'),saved=$('#saved'),savedInfo=$('#savedInfo'),kirim=$('#kirim')
 const alertBox=add.querySelector('[role=alert]')
-$('#rates').innerHTML=services.map((s,i)=>`<fieldset><legend>${s.name}</legend><label>Tarif (Rp/${s.unit})<input type="number" name="rate${i}" min="0" max="9999999" placeholder="Kosongkan = tanya via WA"></label><label>Estimasi selesai (hari)<input type="number" name="days${i}" min="1" max="30" step="1" placeholder="${s.days}"></label></fieldset>`).join('')
+const rateGroup=$('#rateGroup'),itemFilter=$('#itemFilter')
+const categories=items.map((it,i)=>i).sort((a,b)=>items[a].name.localeCompare(items[b].name,'id'))
+for(const select of [fields.category,rateGroup,itemFilter]){
+ for(const i of categories)select.add(new Option(items[i].name,i))
+}
+const tabs=desk.querySelectorAll('[data-view]')
+function navigate(view){
+ for(const tab of tabs){
+  const active=tab.dataset.view===view
+  $('#'+tab.dataset.view).hidden=!active
+  if(active)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')
+ }
+}
+tabs.forEach(tab=>tab.onclick=()=>navigate(tab.dataset.view))
+$('#rates').innerHTML=services.map((s,i)=>`<fieldset><legend>${s.treatment}</legend><label>Tarif (Rp/${s.unit})<input type="number" name="rate${i}" min="0" max="9999999" placeholder="Tanya via WA"></label><label>Estimasi (hari)<input type="number" name="days${i}" min="1" max="30" step="1" placeholder="${s.days}"></label></fieldset>`).join('')
+function showRates(){
+ Array.from($('#rates').children).forEach((row,i)=>row.hidden=services[i].item!==+rateGroup.value)
+}
+rateGroup.value='0';rateGroup.onchange=showRates;showRates()
+store.addEventListener('invalid',e=>{
+ const i=Number(e.target.name.match(/\d+$/)?.[0]);if(services[i]){rateGroup.value=services[i].item;showRates()}
+},true)
 async function loadProfile(){
  const {db,f}=await session
  try{
@@ -28,10 +49,11 @@ store.onsubmit=async e=>{
  e.preventDefault();const {db,f}=await session,el=store.elements
  const nextRates=services.map((s,i)=>Math.max(0,Math.round(Number(el['rate'+i].value)||0)))
  const nextDays=services.map((s,i)=>Math.max(1,Math.min(30,Math.round(Number(el['days'+i].value))||s.days)))
- try{await f.setDoc(f.doc(db,'store','public'),{address:el.address.value.trim(),hours:el.hours.value.trim(),rates:nextRates,days:nextDays},{merge:true});rates=nextRates;days=nextDays;note.textContent='Pengaturan tersimpan. Harga di beranda ikut diperbarui.';$('#settings').open=false}
+ try{await f.setDoc(f.doc(db,'store','public'),{address:el.address.value.trim(),hours:el.hours.value.trim(),rates:nextRates,days:nextDays},{merge:true});rates=nextRates;days=nextDays;note.textContent='Pengaturan tersimpan.';navigate('queue')}
  catch{note.textContent='Pengaturan gagal disimpan.'}
 }
 function clearDesk(){
+ navigate('queue');itemFilter.value='';filter.value='all';savedInfo.textContent='';kirim.removeAttribute('href')
  unsubscribe();orders=[];desk.hidden=true;exit.hidden=true;dialog.close();add.reset();saved.hidden=true;add.hidden=false;login.reset();login.hidden=false;$('#orders').replaceChildren();$('#search').value='';$('#count').textContent='';$('#laporanIsi').replaceChildren()
 }
 session.then(({auth,a,db,f})=>a.onAuthStateChanged(auth,user=>{
@@ -42,14 +64,20 @@ session.then(({auth,a,db,f})=>a.onAuthStateChanged(auth,user=>{
   note.textContent='';desk.hidden=false;orders=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.updated||0)-(a.updated||0));draw()
  },()=>{clearDesk();login.hidden=true;exit.hidden=false;note.textContent='Akses ditolak. Periksa UID staf dan aturan Firestore, lalu keluar.'})
 })).catch(()=>note.textContent='Firebase belum dapat dimuat. Periksa internet dan muat ulang halaman.')
+$('#reveal').onchange=e=>$('#password').type=e.target.checked?'text':'password'
+login.onreset=()=>$('#password').type='password'
 login.onsubmit=async e=>{
- e.preventDefault();login[2].disabled=true;note.textContent='Memeriksa akun…'
+ e.preventDefault();login.querySelector('button').disabled=true;note.textContent='Memeriksa akun…'
  try{const {auth,a}=await session;await a.signInWithEmailAndPassword(auth,login[0].value.trim(),login[1].value)}
  catch(err){note.textContent=err.code==='auth/operation-not-allowed'?'Aktifkan Email/Password di Firebase.':'Gagal masuk. Periksa akun, konfigurasi Firebase, dan koneksi.'}
- finally{login[2].disabled=false}
+ finally{login.querySelector('button').disabled=false}
 }
 exit.onclick=async()=>{const {a,auth}=await session;clearDesk();note.textContent='';await a.signOut(auth)}
-fields.service.innerHTML=services.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('')
+function chooseCategory(){
+ fields.service.replaceChildren(...itemPlans[fields.category.value].map(i=>new Option(services[i].treatment,i)))
+ serviceFields()
+}
+fields.category.onchange=chooseCategory
 const estDays=i=>Number(days[i])||services[i].days
 const dueFor=i=>addDays(todayISO(),estDays(i))
 const orderTotal=()=>{const w=Number(fields.weight.value),r=Number(fields.rate.value);return w>0&&r>0?Math.round(w*r):0}
@@ -71,7 +99,7 @@ add.oninput=updateSummary
 function openNew(){
  add.reset();add.hidden=false;saved.hidden=true;alertBox.textContent=''
  activeCode=newCode();$('#codeInfo').textContent='Kode nota: '+activeCode
- fields.pickup.min=todayISO();fields.service.value='0';serviceFields();dialog.showModal()
+ fields.pickup.min=todayISO();fields.category.value=itemFilter.value||'0';chooseCategory();dialog.showModal()
 }
 $('#new').onclick=openNew
 $('#close').onclick=()=>dialog.close()
@@ -101,7 +129,7 @@ add.onsubmit=async e=>{
  const data={name:fields.customer.value.trim(),phone,service,weight,rate,total,step:0,due,pickup,paid:false,paidAt:0}
  try{
   await save(id,data)
-  $('#search').value='';filter.value='all';draw()
+  $('#search').value='';filter.value='all';itemFilter.value='';draw()
   savedInfo.textContent=`Kode nota: ${id}\nLayanan: ${services[service].name}\nJumlah: ${weight} ${services[service].unit}\nTotal: ${money(total)}\nEstimasi selesai: ${fmtDay(due)}`+(pickup?`\nRencana diambil: ${fmtDay(pickup)}`:'')
   kirim.href=wa(phone,notaText({...data,id}))
   add.hidden=true;saved.hidden=false
@@ -110,6 +138,7 @@ add.onsubmit=async e=>{
 }
 $('#search').oninput=draw
 filter.onchange=draw
+itemFilter.onchange=draw
 function drawReport(){
  const box=$('#laporanIsi'),paid=orders.filter(o=>o.paid).map(o=>({...o,paidTime:Number(o.paidAt)||Number(o.updated)||0})).sort((a,b)=>b.paidTime-a.paidTime)
  if(!paid.length){box.innerHTML='<p>Belum ada pembayaran yang tercatat.</p>';return}
@@ -121,17 +150,20 @@ function draw(){
  const list=$('#orders'),q=$('#search').value.trim().toLowerCase();list.replaceChildren()
  const paidOrders=orders.filter(o=>o.paid),paid=paidOrders.reduce((sum,o)=>sum+(Number(o.total)||0),0)
  const active=orders.filter(o=>Number(o.step)>-1&&Number(o.step)<stages.length-1).length
- $('#count').textContent=`${active} belum selesai · ${orders.length} nota · ${paidOrders.length} lunas · Total lunas ${money(paid)}`
+ const metrics=[['process','Diproses',active-orders.filter(o=>o.step===3).length],['ready','Siap diambil',orders.filter(o=>o.step===3).length],['unpaid','Belum lunas',orders.length-paidOrders.length],['paid','Total lunas',money(paid)]]
+ $('#count').innerHTML=metrics.map(([key,label,value])=>`<button data-filter="${key}" aria-pressed="${filter.value===key}"><small>${label}</small><strong>${value}</strong></button>`).join('')
+ $('#count').onclick=e=>{const key=e.target.closest('button')?.dataset.filter;if(key){filter.value=filter.value===key?'all':key;draw()}}
  drawReport()
  for(const o of orders){
   if(!`${o.name} ${o.id} ${o.phone} ${o.phone.replace(/^62/,'0')}`.toLowerCase().includes(q))continue
-  const svc=services[o.service];if(!svc)continue
+  const svc=services[o.service];if(!svc||(itemFilter.value!==''&&svc.item!==+itemFilter.value))continue
   const state=Math.max(0,Math.min(stages.length-1,Number(o.step)||0)),stage=state===stages.length-1?'done':state===stages.length-2?'ready':'process'
   if(filter.value==='unpaid'?o.paid:filter.value==='paid'?!o.paid:filter.value!=='all'&&filter.value!==stage)continue
   const card=document.createElement('article')
-  const info=[svc.name,`${o.weight} ${svc.unit}`,money(o.total),o.paid?'Lunas':'Belum lunas',o.due?'Estimasi selesai: '+fmtDay(o.due):'',o.pickup?'Rencana diambil: '+fmtDay(o.pickup):''].filter(Boolean).join(' · ')
-  card.innerHTML='<h3></h3><small></small><p></p><label>Status<select></select></label><div class="row"><a>Lihat status</a><a target="_blank" rel="noopener"></a></div>'
-  card.querySelector('h3').textContent=o.name;card.querySelector('small').textContent=o.phone+' · '+o.id;card.querySelector('p').textContent=info
+  card.innerHTML=`<div class="customer"><img src="asset/${svc.photo}.webp" alt=""><div><h3>${esc(o.name)}</h3><small>${esc(o.phone)} · ${esc(o.id)}</small></div></div>
+   <div class="detail">${svc.name}<small>${esc(o.weight)} ${svc.unit}${o.due?' · Estimasi '+fmtDay(o.due):''}${o.pickup?'<br>Diambil '+fmtDay(o.pickup):''}</small></div>
+   <div><strong>${money(o.total)}</strong><small>${o.paid?'Lunas':'Belum lunas'}</small></div>
+   <label>Status<select></select></label><div class="row"><a>Lihat status</a><a target="_blank" rel="noopener"></a></div>`
   const [view,send]=card.querySelectorAll('a');view.href='cek.html#'+o.id
   const isReady=state===stages.length-2
   send.textContent=isReady?'Kabari siap diambil ↗':'Kirim Nota ↗'
@@ -146,5 +178,5 @@ function draw(){
   select.onchange=async()=>{select.disabled=true;note.textContent='Menyimpan status…';try{await save(o.id,{service:o.service,step:+select.value,due:o.due||'',pickup:o.pickup||''})}catch{note.textContent='Status gagal disimpan.';draw()}}
   list.append(card)
  }
- if(!list.children.length)list.textContent=q||filter.value!=='all'?'Tidak ada hasil.':'Belum ada pesanan.'
+ if(!list.children.length)list.textContent=q||itemFilter.value||filter.value!=='all'?'Tidak ada hasil.':'Belum ada pesanan. Pilih Buat nota untuk mencatat cucian pertama.'
 }

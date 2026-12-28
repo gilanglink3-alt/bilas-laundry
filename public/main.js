@@ -29,18 +29,47 @@ function setupSlides(box){
  const header=document.querySelector('header')
  const glass=()=>header.classList.toggle('glass',scrollY>8)
  addEventListener('scroll',glass,{passive:true});glass()
- let current=0
- function show(){
-  stage.innerHTML=[-1,0,1].map(offset=>{
-   const it=items[(current+offset+items.length)%items.length]
-   return `<figure><figcaption>${it.name}<small>per ${it.unit}</small></figcaption><img src="asset/${it.photo}.webp" alt="" width="600" height="500"></figure>`
-  }).join('')
+ let current=0,busy=false
+ const slots=[-1,0,1].map(()=>{
+  const fig=document.createElement('figure'),cap=document.createElement('figcaption'),media=document.createElement('div')
+  media.className='media';cap.append(document.createElement('span'),document.createElement('small'))
+  fig.append(cap,media);stage.append(fig);return {fig,cap,media}
+ })
+ async function show(){
+  if(busy)return
+  busy=true
+  const frames=slots.map((slot,i)=>{
+   const it=items[(current+i-1+items.length)%items.length],img=document.createElement('img')
+   img.src=`asset/${it.photo}.webp`;img.width=600;img.height=500
+   return {slot,it,img}
+  })
+  await Promise.allSettled(frames.map(f=>f.img.decode()))
+  frames.forEach(({slot,it,img})=>{
+   slot.cap.firstChild.textContent=it.name
+   slot.cap.lastChild.textContent='per '+it.unit
+   if(!img.naturalWidth)return
+   const old=slot.media.lastChild
+   slot.media.append(img)
+   if(!old){img.animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'scale(1)'}],{duration:600,easing:'cubic-bezier(.2,.8,.2,1)'})}
+   else if(reduce.matches)old.remove()
+   else{
+    const fade=old.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(1.03)'}],{duration:700,easing:'ease-in-out',fill:'forwards'})
+    fade.onfinish=()=>old.remove()
+    img.animate([{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'scale(1)'}],{duration:700,easing:'cubic-bezier(.2,.8,.2,1)'})
+   }
+  })
+  busy=false
  }
  show()
  const width=()=>box.children[1].offsetLeft-box.children[0].offsetLeft
  const index=()=>Math.round(box.scrollLeft/width())
  const end=()=>Math.round((box.scrollWidth-box.clientWidth)/width())
- function move(i){box.scrollTo({left:(i<0?end():i>end()?0:i)*width(),behavior:reduce.matches?'instant':'smooth'})}
+ function move(i){
+  if(i>end()&&!reduce.matches){
+   const fade=box.animate([{opacity:1},{opacity:0}],{duration:260,fill:'forwards'})
+   fade.onfinish=()=>{box.scrollLeft=0;fade.cancel();box.animate([{opacity:0},{opacity:1}],{duration:360})}
+  }else box.scrollTo({left:(i>end()?0:i)*width(),behavior:reduce.matches?'instant':'smooth'})
+ }
  let timer,heroTimer,holding=false
  const visible=new Set()
  function scheduleHero(){
@@ -108,7 +137,11 @@ if(form){
     const step=Math.max(0,Math.min(stages.length-1,o.step))
     const fmt=d=>d?new Date(d+'T12:00').toLocaleDateString('id-ID',{dateStyle:'long'}):''
     const due=fmt(o.due),pickup=fmt(o.pickup)
-    out.innerHTML=`<div class="status-head"><small>Kode nota ${id}</small><h3>${services[o.service].name}</h3><p class="status-now">Status sekarang: <b>${stages[step]}</b></p></div><ol class="progress">${stages.map((x,i)=>`<li class="${i<step?'done':i===step?'now':''}">${x}${i<step?' ✓':i===step?' · sekarang':''}</li>`).join('')}</ol>${step<3&&due?`<p>Estimasi selesai: <b>${due}</b></p>`:''}${step<3&&pickup?`<p>Rencana diambil: ${pickup}</p>`:''}${step===3?'<p class="status-ready">Cucian sudah siap diambil. Tunjukkan kode nota ini saat mengambil.</p>':''}${step===4?'<p class="status-ready">Cucian sudah diambil. Terima kasih sudah memakai Bilas.</p>':''}<small>${o.updated?'Diperbarui '+new Date(o.updated).toLocaleString('id-ID'):''}</small>`
+    const svc=services[o.service]
+    out.innerHTML=`<div class="status-head"><img src="asset/${svc.photo}.webp" alt=""><div><small>Nota ${id}</small><h3>${svc.name}</h3></div></div>
+    <p class="status-now">${stages[step]} <small>Tahap ${step+1} dari ${stages.length}</small></p>
+    <ol class="progress">${stages.map((x,i)=>`<li ${i===step?'aria-current="step"':''} class="${i<step?'done':i===step?'now':''}">${x}</li>`).join('')}</ol>
+    ${step<3&&due?`<p>Estimasi selesai: <b>${due}</b></p>`:''}${step<4&&pickup?`<p>Rencana diambil: ${pickup}</p>`:''}${step===3?'<p class="status-ready">Cucian sudah siap diambil. Tunjukkan kode nota ini saat mengambil.</p>':''}${step===4?'<p class="status-ready">Cucian sudah diambil. Terima kasih sudah memakai Bilas.</p>':''}<small>${o.updated?'Diperbarui '+new Date(o.updated).toLocaleString('id-ID'):''}</small>`
    },()=>{clearTimeout(timeout);failed()})
   }catch{clearTimeout(timeout);connection=null;failed()}
  }
