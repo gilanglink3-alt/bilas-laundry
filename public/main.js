@@ -11,10 +11,82 @@ document.addEventListener('error',e=>{if(e.target instanceof HTMLImageElement&&!
 let rates=[],days=[]
 function renderPrices(){
  const box=$('#prices');if(!box)return
- box.innerHTML=items.map((it,ix)=>`<article class="price-card"><div class="price-head"><img src="asset/${it.photo}.webp" alt="" width="640" height="480" loading="lazy"><div><h3>${it.name}</h3><small>per ${it.unit}</small></div></div><ul>${itemPlans[ix].map(i=>{
-  const s=services[i],price=Number(rates[i])||0,d=Number(days[i])||s.days
-  return `<li><div><strong>${s.treatment}${s.express?' <em>Ekspres</em>':''}</strong><small>${s.info}</small></div><span class="price">${price?rupiah(price)+`<small>per ${s.unit}</small>`:'<small>Tanya via WA</small>'}<small class="eta">± ${d} hari</small></span></li>`
- }).join('')}</ul></article>`).join('')
+ if(box.querySelector('article')){
+  box.querySelectorAll('.price').forEach((el,i)=>el.innerHTML=priceLabel(i));return
+ }
+ box.innerHTML=items.map((it,ix)=>`<article class="price-card"><img src="asset/${it.photo}.webp" alt="" width="800" height="600"><div class="price-head"><h3>${it.name}</h3><small>per ${it.unit}</small></div><ul>${itemPlans[ix].map(i=>{
+  const s=services[i]
+  return `<li><strong>${s.treatment}</strong><span class="price">${priceLabel(i)}</span></li>`
+ }).join('')}</ul><button class="primary" data-item="${ix}">Order ${it.name.toLowerCase()}</button></article>`).join('')
+ setupSlides(box)
+}
+function priceLabel(i){
+ const s=services[i]
+ return (rates[i]?rupiah(rates[i]):'<small>Tanya via WA</small>')+`<small class="eta">± ${days[i]||s.days} hari</small>`
+}
+function setupSlides(box){
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)'),stage=$('.showcase')
+ const header=document.querySelector('header')
+ const glass=()=>header.classList.toggle('glass',scrollY>8)
+ addEventListener('scroll',glass,{passive:true});glass()
+ let current=0
+ function show(){
+  stage.innerHTML=[-1,0,1].map(offset=>{
+   const it=items[(current+offset+items.length)%items.length]
+   return `<figure><figcaption>${it.name}<small>per ${it.unit}</small></figcaption><img src="asset/${it.photo}.webp" alt="" width="600" height="500"></figure>`
+  }).join('')
+ }
+ show()
+ const width=()=>box.children[1].offsetLeft-box.children[0].offsetLeft
+ const index=()=>Math.round(box.scrollLeft/width())
+ const end=()=>Math.round((box.scrollWidth-box.clientWidth)/width())
+ function move(i){box.scrollTo({left:(i<0?end():i>end()?0:i)*width(),behavior:reduce.matches?'instant':'smooth'})}
+ let timer,heroTimer,holding=false
+ const visible=new Set()
+ function scheduleHero(){
+  clearInterval(heroTimer)
+  if(!reduce.matches&&!document.hidden&&visible.has(stage))heroTimer=setInterval(()=>{current=(current+1)%items.length;show()},2000)
+ }
+ function schedule(){
+  clearTimeout(timer)
+  if(reduce.matches||document.hidden||!visible.has(box))return
+  timer=setTimeout(()=>{
+   if(!holding&&!box.querySelector('button:focus-visible'))move(index()+1)
+   schedule()
+  },6000)
+ }
+ const dots=$('#dots')
+ function mark(){
+  const active=Math.max(0,Math.min(index(),dots.childElementCount-1))
+  const old=dots.querySelector('[aria-current]'),next=dots.children[active]
+  if(old!==next){old?.removeAttribute('aria-current');next?.setAttribute('aria-current','true')}
+ }
+ function layout(){
+  const stops=end()+1
+  if(dots.childElementCount!==stops){
+   dots.replaceChildren()
+   items.slice(0,stops).forEach((item,i)=>{
+    const dot=document.createElement('button')
+    dot.title=items.slice(i,i+items.length-stops+1).map(it=>it.name).join(', ')
+    dot.setAttribute('aria-label','Tampilkan '+dot.title)
+    dot.onclick=()=>{move(i);schedule()};dots.append(dot)
+   })
+  }
+  mark()
+ }
+ new ResizeObserver(layout).observe(box);layout()
+ box.onscroll=()=>{mark();schedule()}
+ box.onpointerdown=()=>{holding=true}
+ for(const event of ['pointerup','pointercancel'])window.addEventListener(event,()=>{if(holding){holding=false;schedule()}})
+ reduce.onchange=()=>{scheduleHero();schedule()}
+ document.addEventListener('visibilitychange',()=>{schedule();scheduleHero()})
+ const observer=new IntersectionObserver(entries=>{
+  for(const e of entries){
+   e.isIntersecting?visible.add(e.target):visible.delete(e.target)
+   if(e.target===stage)scheduleHero();else schedule()
+  }
+ },{threshold:.2})
+ observer.observe(stage);observer.observe(box)
 }
 const form=$('#lookup'),out=$('#status')
 let connection,stop=()=>{},serial=0
@@ -56,3 +128,28 @@ async function profile(){
  if(info?.hours&&hours)hours.textContent=info.hours
 }
 renderPrices();profile().catch(()=>{})
+if($('#order')){
+ const request=$('#request'),f=request.elements,error=$('#orderError')
+ let category=''
+ $('#orderNow').onclick=()=>{category='';$('#orderTitle span').textContent='laundry'}
+ $('#prices').onclick=e=>{
+  const button=e.target.closest('[data-item]');if(!button)return
+  category=items[button.dataset.item].name
+  $('#orderTitle span').textContent=category.toLowerCase()
+  location.hash='order'
+  $('#order').focus({preventScroll:true});$('#order').scrollIntoView()
+ }
+ request.oninput=()=>{error.textContent=''}
+ request.onchange=()=>{$('#handoff').textContent=f.delivery.value==='pickup'?'Kirim alamat dan sepakati waktu jemput dengan admin lewat WhatsApp.':'Bawa cucian langsung ke gerai. Konfirmasi waktu kedatangan lewat WhatsApp.'}
+ request.onsubmit=e=>{
+  e.preventDefault()
+  const phone=f.phone.value.replace(/[ ()-]/g,'').replace(/^(0|\+62)/,'62')
+  const name=f.customer.value.trim()
+  if(!name){error.textContent='Isi nama kamu dulu.';f.customer.focus();return}
+  if(!/^628\d{8,11}$/.test(phone)){error.textContent='Periksa nomor WhatsApp. Gunakan awalan 08 atau +628.';f.phone.focus();return}
+  const lines=['Halo Bilas, saya mau order laundry.',`Nama: ${name}`,`WhatsApp: ${phone}`]
+  if(category)lines.push('Cucian: '+category)
+  lines.push(f.delivery.value==='pickup'?'Saya ingin minta jemput. Kapan bisa dijemput?':'Saya akan antar sendiri ke gerai.')
+  window.open(wa(businessWA,lines.join('\n')),'_blank','noopener')
+ }
+}

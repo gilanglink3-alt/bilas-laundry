@@ -1,9 +1,9 @@
 # Bilas
 
-Website publik hanya berisi daftar layanan dan harga (beranda) serta halaman Cek Status. Pelanggan memesan dengan "Minta Jemput" lewat WhatsApp atau datang langsung ke gerai; tidak ada keranjang atau formulir pesanan di website.
+Beranda berisi katalog geser dengan 10 kategori dan 21 layanan. Tombol Order sekarang dan tombol tiap kategori membuka formulir untuk menyusun pesan WhatsApp. Nota dibuat oleh staf setelah barang diterima.
 
 Alur kerja:
-1. Pelanggan klik Minta Jemput (WhatsApp terbuka dengan template nama, alamat, jenis cucian, waktu jemput) atau antar sendiri ke gerai.
+1. Di beranda, isi nama, nomor WhatsApp, lalu pilih Minta jemput atau Antar sendiri. Kategori dari tombol kartu ikut masuk ke draf. Konfirmasi alamat dan waktu jemput lewat WhatsApp.
 2. Staf masuk di `/public/ruang.html`, menimbang cucian, lalu mengisi nama, nomor WhatsApp, layanan, berat/jumlah, tarif, dan rencana diambil bila ada. Sistem membuat kode nota 8 karakter, menghitung total, dan estimasi selesai dari pengaturan "Estimasi selesai (hari)" per layanan.
 3. Setelah nota disimpan, staf klik "Kirim Nota via WhatsApp" untuk membuka WhatsApp dengan pesan nota yang sudah terisi (kode, layanan, jumlah, total, estimasi, tautan cek status).
 4. Staf mengubah status: Diterima → Dicuci → Disetrika → Siap diambil → Selesai. Saat status Siap diambil, tombol kartu berubah menjadi "Kabari siap diambil" dan membuka WhatsApp berisi pemberitahuan.

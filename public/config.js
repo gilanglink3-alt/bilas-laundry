@@ -21,7 +21,11 @@ const items=[
  {name:'Selimut',photo:'blanket',unit:'buah'},
  {name:'Sprei',photo:'sheet',unit:'buah'},
  {name:'Sepatu',photo:'shoes',unit:'pasang'},
- {name:'Tas',photo:'bag',unit:'buah'}
+ {name:'Tas',photo:'bag',unit:'buah'},
+ {name:'Boneka',photo:'bear',unit:'buah'},
+ {name:'Jaket khusus',photo:'jacket',unit:'buah'},
+ {name:'Gorden',photo:'curtain',unit:'kg'},
+ {name:'Karpet',photo:'rug',unit:'m²'}
 ]
 const stages=['Diterima','Dicuci','Disetrika','Siap diambil','Selesai']
 const plans=[
@@ -51,7 +55,11 @@ const plans=[
  [
   {name:'Cuci Bersih',info:'Kosongkan semua saku dan sebutkan bahan tas.'},
   {name:'Cuci Ekspres',express:true,info:'Prioritas selesai lebih cepat.'}
- ]
+ ],
+ ['kecil','sedang','besar'].map(size=>({name:'Cuci boneka '+size})),
+ [{name:'Cuci jaket khusus',info:'Sebutkan bahan jaket di catatan.'}],
+ [{name:'Cuci gorden',info:'Lepaskan kait sebelum dicuci.'}],
+ [{name:'Cuci karpet',info:'Luas dihitung dari panjang × lebar dalam meter.'}]
 ]
 const services=[],itemPlans={}
 items.forEach((it,ix)=>{

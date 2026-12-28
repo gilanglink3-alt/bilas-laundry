@@ -14,3 +14,7 @@ details{border-bottom:1px solid var(--line)}summary{list-style:none;cursor:point
 footer{padding:28px 18px}footer .row{gap:4px}footer h2{font-size:28px}#links{max-height:calc(100dvh - 70px);overflow:auto}}
 @media(max-width:365px){.cover .ask{margin-left:6px;font-size:14px}.cover .primary{padding-left:12px;gap:6px;font-size:14px}.cover p{font-size:15px}.price-card li{flex-wrap:wrap}.price{text-align:left}}
 @media(prefers-reduced-motion:no-preference){.cover div{animation:in .5s ease-out}@keyframes in{from{opacity:0;transform:translateY(10px)}}}
+.rail{display:flex;gap:8px;align-items:center;justify-content:center;margin:0 auto 16px}.rail select{width:min(240px,100%);min-width:0;margin:0;font-size:15px}.rail button{padding:0;min-width:44px;font-size:21px}#play{font-size:14px;min-width:54px}
+#prices{display:flex;align-items:stretch;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;padding-bottom:12px;overscroll-behavior-x:contain;position:relative}.price-card{flex:0 0 calc((100% - 20px)/2);scroll-snap-align:start;display:flex;flex-direction:column}.price-card ul{margin-bottom:16px}.price-card button{margin-top:auto}.price-card li small:empty{display:none}
+@media(max-width:900px){.price-card{flex-basis:100%}.rail{gap:5px}.rail select{padding-inline:6px}}
+@media(prefers-reduced-motion:no-preference){.rail button:active,.price-card button:active{transform:scale(.97)}}

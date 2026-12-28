@@ -55,8 +55,9 @@ const dueFor=i=>addDays(todayISO(),estDays(i))
 const orderTotal=()=>{const w=Number(fields.weight.value),r=Number(fields.rate.value);return w>0&&r>0?Math.round(w*r):0}
 function serviceFields(){
  const i=+fields.service.value,s=services[i],kg=s.unit==='kg'
- $('#weightLabel').textContent=kg?'Berat (kg)':`Jumlah (${s.unit})`
- fields.weight.min=fields.weight.step=kg?'0.01':'1';fields.weight.value=kg?'':'1'
+ const area=s.unit==='m²'
+ $('#weightLabel').textContent=kg?'Berat (kg)':area?'Luas (m²)':`Jumlah (${s.unit})`
+ fields.weight.min=fields.weight.step=kg||area?'0.01':'1';fields.weight.value=kg||area?'':'1'
  $('#rateLabel').textContent=`Tarif (Rp/${s.unit})`
  fields.rate.value=rates[i]||''
  updateSummary()

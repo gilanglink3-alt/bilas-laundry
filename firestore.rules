@@ -10,7 +10,7 @@ service cloud.firestore {
     && request.resource.data.keys().hasOnly(['service','step','updated','due','pickup'])
     && request.resource.data.get('due','').matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')
     && request.resource.data.get('pickup','').matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')
-    && request.resource.data.service is int && request.resource.data.service >= 0 && request.resource.data.service < 15
+    && request.resource.data.service is int && request.resource.data.service >= 0 && request.resource.data.service < 21
     && request.resource.data.step is int && request.resource.data.step >= 0 && request.resource.data.step <= 4
     && request.resource.data.updated is int;
    allow delete: if admin();
