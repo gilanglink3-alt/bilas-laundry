@@ -267,7 +267,7 @@ body.staff :is(h1,h2){font-weight:500}
 @keyframes enterView{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 body.staff{--ink:#1d3048;--blue:#1257e3;--tray:#eef5ff;--line:#d3e0ef;--line-strong:#9db4ce;--muted:#48617d;--deep:#174dab;background:#f1f6fc}
-body.staff>header{border-bottom:1px solid var(--line);background:white;backdrop-filter:none;box-shadow:0 0 0 100vmax white;clip-path:inset(0 -100vmax)}
+body.staff>header{border-bottom:1px solid var(--line);background:white;backdrop-filter:none;box-shadow:none;clip-path:none}
 body.staff header>nav button{position:relative;color:var(--muted);border-radius:0}
 body.staff header>nav button:is(:hover,[aria-current=page]){background:transparent;color:var(--blue);box-shadow:none}
 body.staff header>nav button[aria-current=page]:after{content:'';position:absolute;bottom:0;left:16%;right:16%;height:3px;background:currentColor}

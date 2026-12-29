@@ -55,7 +55,8 @@
 <div class="pair"><label><span id="weightLabel">Berat (kg)</span><input name="weight" type="number" min="0.01" max="999" step="0.01" required></label><label><span id="rateLabel">Tarif (Rp/kg)</span><input type="number" min="1" max="9999999" name="rate" required></label></div>
 <div class="row lineTotal"><small>Subtotal</small><strong class="subtotal"></strong></div></section></div>
 <button id="more" type="button">+ Tambah cucian</button>
-<div class="panelHead pickupHead"><span class="num">03</span><h2>Pengambilan</h2></div>
+<section class="panel pickupHead"><div class="panelHead"><span class="num">03</span><h2>Pengambilan &amp; Pembayaran</h2></div>
+<div class="pair"><label><span>Metode</span><select name="delivery"><option value="diambil">Diambil di gerai</option><option value="diantar">Diantar ke alamat</option></select></label><label><span>Status pembayaran</span><select name="initialPaid"><option value="false">Belum lunas</option><option value="true">Sudah lunas</option></select></label></div>
 <label><span>Rencana diambil (opsional)</span><input type="date" name="pickup"></label>
 </section>
 </div>

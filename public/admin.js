@@ -198,7 +198,8 @@ add.onsubmit=async e=>{
  if(lines.some(l=>!Number.isSafeInteger(l.subtotal)||l.subtotal<=0)){alertBox.textContent='Periksa jumlah dan tarif tiap cucian.';return}
  if(pickup&&pickup<todayISO()){alertBox.textContent='Rencana diambil tidak boleh sebelum hari ini.';return}
  const id=activeCode,button=$('#add .primary');button.disabled=true;alertBox.textContent='Menyimpan ke Firebase…'
- const data={name:fields.customer.value.trim(),phone,service:lines[0].service,lines,total,step:0,due,pickup,paid:false,paidAt:0,created:Date.now(),v:2}
+  const paid=fields.initialPaid.value==='true'
+  const data={name:fields.customer.value.trim(),phone,service:lines[0].service,lines,total,step:0,due,pickup,delivery:fields.delivery.value,paid,paidAt:paid?Date.now():0,created:Date.now(),v:2}
  try{
   await save(id,data)
   const o={...data,id};$('#search').value='';filter.value='all';itemFilter.value='';activeCode='';navigate('queue');draw();window.scrollTo(0,0);openSlip(id,o,notaText(o))
