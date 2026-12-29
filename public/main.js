@@ -29,27 +29,17 @@ function setupSlides(box){
  const header=document.querySelector('header')
  const glass=()=>header.classList.toggle('glass',scrollY>8)
  addEventListener('scroll',glass,{passive:true});glass()
- let current=0,busy=false
- const slots=[-1,0,1].map(()=>stage.appendChild(document.createElement('figure')))
- async function show(){
-  if(busy)return
-  busy=true
-  const frames=slots.map((slot,i)=>{
-   const it=items[(current+i-1+items.length)%items.length],layer=document.createElement('div')
-   layer.innerHTML=`<figcaption>${it.name}<small>per ${it.unit}</small></figcaption><img src="asset/${it.photo}.webp" alt="" width="600" height="500">`
-   return layer
+ let current=0
+ const deck=items.map(it=>{
+  const card=document.createElement('figure')
+  card.innerHTML=`<figcaption>${it.name}<small>per ${it.unit}</small></figcaption><img src="asset/${it.photo}.webp" alt="" width="600" height="500">`
+  stage.append(card);return card
+ })
+ function show(){
+  deck.forEach((card,i)=>{
+   const offset=(i-current+items.length+2)%items.length-2
+   card.dataset.slot=Math.min(3,offset)
   })
-  if(current)await Promise.allSettled(frames.map(el=>el.lastChild.decode()))
-  frames.forEach((layer,i)=>{
-   const slot=slots[i],old=slot.firstChild
-   if(old&&!layer.lastChild.naturalWidth)return
-   slot.append(layer)
-   if(!old)return
-   if(reduce.matches){old.remove();return}
-   const fade=old.animate([{opacity:1},{opacity:0}],{duration:760,easing:'ease-in-out',fill:'forwards'})
-   fade.onfinish=()=>old.remove()
-  })
-  busy=false
  }
  show()
  const width=()=>box.children[1].offsetLeft-box.children[0].offsetLeft
@@ -128,8 +118,9 @@ if(form){
     const step=Math.max(0,Math.min(stages.length-1,o.step))
     const fmt=d=>d?new Date(d+'T12:00').toLocaleDateString('id-ID',{dateStyle:'long'}):''
     const due=fmt(o.due),pickup=fmt(o.pickup)
-    const svc=services[o.service]
-    out.innerHTML=`<div class="status-head"><img src="asset/${svc.photo}.webp" alt=""><div><small>Nota ${id}</small><h3>${svc.name}</h3></div></div>
+    const ids=Array.isArray(o.services)&&o.services.length?o.services:[o.service]
+    const names=ids.filter(i=>Number.isInteger(i)&&services[i]).map(i=>services[i].name)
+    out.innerHTML=`<div class="status-head"><div><small>Nota ${id}</small><h3>${names.join('<br>')}</h3></div></div>
     <p class="status-now">${stages[step]} <small>Tahap ${step+1} dari ${stages.length}</small></p>
     <ol class="progress">${stages.map((x,i)=>`<li ${i===step?'aria-current="step"':''} class="${i<step?'done':i===step?'now':''}">${x}</li>`).join('')}</ol>
     ${step<3&&due?`<p>Estimasi selesai: <b>${due}</b></p>`:''}${step<4&&pickup?`<p>Rencana diambil: ${pickup}</p>`:''}${step===3?'<p class="status-ready">Cucian sudah siap diambil. Tunjukkan kode nota ini saat mengambil.</p>':''}${step===4?'<p class="status-ready">Cucian sudah diambil. Terima kasih sudah memakai Bilas.</p>':''}<small>${o.updated?'Diperbarui '+new Date(o.updated).toLocaleString('id-ID'):''}</small>`

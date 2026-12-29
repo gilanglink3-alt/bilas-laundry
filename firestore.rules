@@ -7,7 +7,10 @@ service cloud.firestore {
   match /tracking/{id} {
    allow get: if id.matches('^[A-HJ-NP-Z2-9]{8}$');
    allow create, update: if admin() && id.matches('^[A-HJ-NP-Z2-9]{8}$')
-    && request.resource.data.keys().hasOnly(['service','step','updated','due','pickup'])
+    && request.resource.data.keys().hasOnly(['service','services','step','updated','due','pickup'])
+    && request.resource.data.get('services',[]) is list
+    && request.resource.data.get('services',[]).size() <= 21
+    && request.resource.data.get('services',[]).hasOnly([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20])
     && request.resource.data.get('due','').matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')
     && request.resource.data.get('pickup','').matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')
     && request.resource.data.service is int && request.resource.data.service >= 0 && request.resource.data.service < 21
