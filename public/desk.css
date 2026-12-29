@@ -55,7 +55,6 @@ body.staff header>nav button span{color:inherit}
 #count button[aria-pressed=true]{background:#f4f8ff;box-shadow:inset 0 0 0 2px var(--blue)}
 
 /* Graphs */
-#graphs{display:none}
 .insights{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;margin:14px 0}
 .insights section,.records{min-width:0;background:#fff;border:1px solid var(--line);border-radius:14px}
 .insights section{padding:14px 18px 18px}
@@ -67,10 +66,11 @@ body.staff header>nav button span{color:inherit}
 .bars button{position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;gap:8px;min-height:0;padding:0 0 24px;border:0;border-radius:0;background:none}
 .bars i{width:80%;height:var(--bar);min-height:3px;background:#d6e3f8;border-radius:6px 6px 2px 2px}
 .bars small{position:absolute;bottom:0;white-space:nowrap;font:500 11px Inter,Arial,sans-serif;color:var(--muted)}
-.bars .peak i,.bars button:is(:hover,:focus) i{background:var(--blue)}
-.bars button:is(:hover,:focus):after{content:attr(aria-label);position:absolute;white-space:nowrap;bottom:68%;background:#fff;color:var(--ink);border:1px solid var(--line);padding:7px 10px;font:500 12px Inter,Arial,sans-serif;z-index:2;border-radius:8px}
-.bars button:nth-child(-n+3):after{left:0}
-.bars button:nth-last-child(-n+3):after{right:0}
+.bars i{background:#7593be}
+.bars button:is([aria-pressed=true],:hover,:focus) i{background:var(--blue)}
+.bars button[aria-pressed=true] small{color:var(--deep);font-weight:700;text-decoration:underline}
+#trend output{display:block;margin-top:10px;padding:9px;background:var(--tray);color:var(--deep);font-weight:600;border-radius:8px;text-align:center}
+@media(max-width:380px){.bars small{font-size:10px}}
 #gauge>div{width:min(230px,92%);margin:8px auto 14px;position:relative;text-align:center}
 #gauge svg{width:100%;display:block}
 #gauge rect{fill:#e4ebf5}
@@ -166,11 +166,7 @@ body.staff header>nav button span{color:inherit}
  #desk h2{font-size:27px}
  #count{grid-template-columns:repeat(2,minmax(0,1fr))}
  #count button{min-height:82px}
- #graphs{display:flex;width:100%;min-height:44px;margin-top:12px;padding:0 4px;justify-content:space-between;border:0;border-radius:0;background:none;color:var(--ink);font:500 13px Inter,Arial,sans-serif}
- #graphs:after{content:'';width:7px;height:7px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.7px 1.7px 0;margin-right:4px}
- #graphs[aria-expanded=true]:after{transform:rotate(225deg)}
- #graphs[aria-expanded=false]+.insights{display:none}
- .insights{grid-template-columns:1fr;margin:0 0 12px}
+ .insights{grid-template-columns:1fr;margin:12px 0}
  .insights section{padding:12px 14px 14px}
  .records{border:0;border-radius:0;background:transparent;overflow:visible}
  .recordsHead{display:flex;align-items:flex-start;flex-wrap:wrap;padding:14px 2px 10px;gap:10px}
@@ -254,7 +250,6 @@ body.staff :is(h1,h2){font-weight:500}
  #store button.pick,#insights button.pick{border:1px solid var(--line-strong);color:#133564;background:#dfebff;border-radius:10px;font-size:15px}
  #store button.pick{max-width:none;justify-content:space-between}
  #merchant button{min-height:44px}
- #graphs{padding-inline:12px;background:#c3dafb;border-radius:8px;margin-bottom:12px;font-size:15px}
  #desk .filters .pick{min-width:0;height:auto;padding:6px 8px;font-size:14px}
  #orders .bill strong{white-space:normal}
  #orders article{grid-template-columns:minmax(0,1fr) minmax(0,40%)}
@@ -302,8 +297,12 @@ body.staff #desk h2,#createPage #createTitle{font-size:clamp(32px,3.4vw,46px);le
 #orders .bill strong{font-size:17px;letter-spacing:-.025em;white-space:normal}
 #orders .bill small{font-size:14px;font-weight:500;color:#364965}
 #orders .bill[data-paid=true] small{color:var(--deep)}
+#orders .bill[data-paid=false] small{display:inline-block;background:#fff0d9;color:#873b00;font-weight:600;padding:2px 6px;border-radius:6px;font-size:13px}
 #orders .bill[data-paid=true] small:before{content:'✓ ';font-weight:600}
 #orders .stageControl{min-width:0;position:relative}
+#orders .stageControl button.pick[data-progress]{justify-content:flex-start;gap:6px;white-space:normal}
+#orders .stageControl button.pick[data-progress]:before{content:attr(data-progress);font:600 12px Inter,Arial,sans-serif;white-space:nowrap}
+#orders .stageControl button.pick[data-progress]:after{margin-left:auto}
 #orders .stageControl button.pick{font-size:15px;min-height:54px;height:auto;color:var(--deep);background:var(--tray);border:1px solid #c2d6f6;padding:6px 11px 16px;line-height:1.4;border-radius:10px}
 .trace{position:absolute;inset:auto 12px 10px;display:flex;gap:3px;pointer-events:none}
 .trace i{flex:1;height:4px;border-radius:2px;background:#c1d1e9}
@@ -313,11 +312,17 @@ body.staff #desk h2,#createPage #createTitle{font-size:clamp(32px,3.4vw,46px);le
 [data-stage=ready]+.trace i{background:#729cf0}
 #orders .stageControl button[data-stage=done]{background:#f4f6fa;color:#374d69;border-color:var(--line)}
 [data-stage=done]+.trace i{background:#617895}
-#orders .orderActions{grid-template-columns:auto 1fr auto;gap:4px}
-#orders .orderActions :is(button,a,a[target=_blank]){grid-column:auto;font-size:14px;background:transparent;border:none;color:var(--deep);font-weight:500;min-height:46px;padding:0 8px;white-space:normal}
-#orders .orderActions .settle{background:var(--tray);color:var(--deep);font-weight:600}
-#orders .orderActions .correct{color:var(--muted);background:#f3f6fa}
-#orders .orderActions :is(button,a):hover,#orders .stageControl button:hover{color:white;background:var(--blue)}
+#orders .orderActions{grid-template-columns:.8fr 1fr 1.2fr;gap:6px}
+#orders .orderActions :is(button,a,a[target=_blank]){grid-column:auto;font-size:13px;height:auto;min-height:46px;padding:6px 3px;white-space:normal;line-height:1.25}
+#orders .orderActions svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#orders .orderActions .correct{background:#f3f6fa;color:#475873;border-style:dashed}
+#orders .orderActions a[target=_blank]:hover{background:#dceaff}
+#orders .orderActions .correct:hover{border-color:#657891}
+#orders .orderActions :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#orders .stageControl button:hover{color:white;background:var(--blue)}
+@media(max-width:389px),(min-width:961px){
+ #orders .orderActions :is(button,a){flex-direction:column;min-height:56px;gap:3px}
+}
 @media(min-width:961px){
  body.staff:has(#desk:not([hidden])) header>nav{position:static;transform:none;background:none;border:0;padding:0;gap:8px;margin-right:auto;height:100%}
  body.staff header .logo{margin-right:24px}
@@ -335,7 +340,9 @@ body.staff #desk h2,#createPage #createTitle{font-size:clamp(32px,3.4vw,46px);le
  #desk .pageHead small{flex-basis:100%;font-size:14px}
  #queue .recordsHead{padding:0 0 4px}
  #queue .filters .pick{padding-inline:10px;font-size:14px}
- #queue #orders article{border:1px solid #c3d3e9;border-radius:16px;margin-top:12px;padding:16px 16px 0;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,42%)}
+ #queue #orders article{border:1px solid #c3d3e9;border-radius:14px;margin-top:9px;padding:10px 12px 6px;gap:6px 8px;grid-template-columns:minmax(0,1fr) minmax(0,42%)}
+ #orders .stageControl button.pick{min-height:46px;padding:4px 8px 14px}
+ #orders .trace{bottom:7px;left:9px;right:9px}
  #orders .customer>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center}
  #orders .customer small{grid-column:1;margin:0}
  #orders .customer a{grid-area:1/2/3/3}
@@ -364,4 +371,27 @@ body.staff #desk h2,#createPage #createTitle{font-size:clamp(32px,3.4vw,46px);le
 @media(prefers-reduced-motion:no-preference){
  body.staff #slip[open]{animation:unfold 320ms cubic-bezier(.2,.8,.2,1)}
  @keyframes unfold{from{transform:perspective(900px) rotateX(-5deg) translateY(14px);opacity:0}to{transform:none;opacity:1}}
+}
+#activeBadge{background:var(--blue);color:white;min-width:19px;padding:0 4px;border-radius:999px;font:600 12px/19px Inter,Arial,sans-serif}
+@media(max-width:600px){
+ #activeBadge{position:absolute;left:calc(50% + 6px);top:0}
+}
+#quickStats{position:sticky;top:6px;z-index:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-self:start;margin-bottom:10px;padding:4px 0;background:var(--bg)}
+#quickStats button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:50px;padding:4px 2px;border:1px solid #8195af;border-radius:10px;background:white;color:#364965;font:500 13px/1.25 Inter,Arial,sans-serif;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+#quickStats button:last-child strong{font-size:16px;max-width:100%}
+#quickStats strong{font:600 18px/1.25 Inter,Arial,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+#quickStats button:hover{background:var(--tray)}
+#quickStats button:is(:active,[aria-pressed=true]){background:#e4efff;color:#104fc5;border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+#quickStats button[aria-pressed=true] strong,#quickStats button:last-child strong{color:var(--blue)}
+#quickStats button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+#queue .records :focus{scroll-margin-block:160px 110px}
+@media(max-width:359px){#quickStats{grid-template-columns:repeat(2,minmax(0,1fr));position:static}#quickStats button{min-height:44px}}
+@media(max-height:540px){#quickStats{position:static}}
+@media(min-width:760px){#quickStats{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:1240px){
+ #queue:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 212px;column-gap:16px}
+ #queue .pageHead{grid-column:1/-1}
+ #quickStats{grid-column:2;grid-row:2;grid-template-columns:1fr;top:16px}
+ #quickStats button{flex-direction:row;justify-content:space-between;min-height:50px;font-size:14px;padding-inline:12px}
+ #quickStats button:last-child{flex-direction:column;align-items:start;border-top:1px solid var(--line);padding-block:12px}
 }

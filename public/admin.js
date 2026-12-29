@@ -28,7 +28,20 @@ function navigate(view){
   if(active)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')
  }
 }
-tabs.forEach(tab=>tab.onclick=()=>{navigate(tab.dataset.view);window.scrollTo(0,0)})
+const badge=$('#activeBadge'),quickStats=$('#quickStats')
+tabs.forEach(tab=>tab.onclick=e=>{
+ if(e.target===badge)return showOrders('active')
+ navigate(tab.dataset.view);window.scrollTo(0,0)
+})
+function showOrders(key){
+ $('#search').value='';itemFilter.value='';filter.value=key
+ navigate('queue');renderList();window.scrollTo(0,0)
+}
+for(const button of quickStats.children){
+ const key=button.dataset.quick
+ if(!filter.querySelector(`option[value="${key}"]`))filter.add(new Option(button.firstChild.textContent,key))
+ button.onclick=()=>showOrders(filter.value===key?'all':key)
+}
 $('#rates').innerHTML=services.map((s,i)=>`<fieldset><legend>${s.treatment}</legend><label>Tarif (Rp/${s.unit})<input type="number" name="rate${i}" min="0" max="9999999" placeholder="Tanya via WA"></label><label>Estimasi (hari)<input type="number" name="days${i}" min="1" max="30" step="1" placeholder="${s.days}"></label></fieldset>`).join('')
 function showRates(){
  Array.from($('#rates').children).forEach((row,i)=>row.hidden=services[i].item!==+rateGroup.value)
@@ -196,7 +209,7 @@ $('#search').oninput=renderList
 filter.onchange=renderList
 itemFilter.onchange=draw
 function drawReport(){
- const box=$('#laporanIsi'),paid=orders.filter(o=>o.paid).map(o=>({...o,paidTime:Number(o.paidAt)||Number(o.updated)||0})).sort((a,b)=>b.paidTime-a.paidTime)
+ const box=$('#laporanIsi'),paid=orders.filter(o=>o.paid).map(o=>({...o,paidTime:paymentTime(o)})).sort((a,b)=>b.paidTime-a.paidTime)
  if(!paid.length){box.innerHTML='<p>Belum ada pembayaran yang tercatat.</p>';return}
  const now=new Date(),todayKey=iso(now),monthKey=todayKey.slice(0,7),sum=list=>list.reduce((s,o)=>s+(Number(o.total)||0),0)
  const atKey=o=>iso(new Date(o.paidTime))
@@ -214,17 +227,22 @@ function plot(){
   return {day,value:totals.get(day)||0}
  })
  const max=Math.max(...points.map(d=>d.value)),sum=points.reduce((a,d)=>a+d.value,0)
- const peak=points.findIndex(d=>d.value===max)
+ const trend=$('#trend'),selected=trend.querySelector('[aria-pressed=true]')?.dataset.day
+ const current=points.some(p=>p.day===selected)?selected:points[n-1].day
  $('#trend').innerHTML=`<strong>${money(sum)}</strong><div class="bars">${points.map(({day,value},i)=>{
   const label=new Date(day+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'})
-  return `<button aria-label="${label}: ${money(value)}" class="${i===peak&&max?'peak':''}" style="--bar:${max?value/max*100:0}%"><i></i><small>${n===7?label:day.slice(-2)}</small></button>`
- }).join('')}</div>`
+  return `<button data-day="${day}" aria-pressed="${day===current}" aria-label="${label}: ${money(value)}" style="--bar:${max?value/max*100:0}%"><i></i><small>${n===7?label:day.slice(-2)}</small></button>`
+ }).join('')}</div><output></output>`
+ const bars=trend.querySelectorAll('button'),amount=trend.querySelector('output')
+ function selectDay(button){
+  for(const bar of bars)bar.setAttribute('aria-pressed',String(bar===button))
+  amount.textContent=button.getAttribute('aria-label')
+ }
+ for(const bar of bars)bar.onclick=()=>selectDay(bar)
+ selectDay(trend.querySelector('[aria-pressed=true]'))
 }
 $('#range').onchange=plot
-$('#graphs').onclick=e=>{
- const btn=e.currentTarget,open=btn.getAttribute('aria-expanded')==='true'
- btn.setAttribute('aria-expanded',String(!open));btn.textContent=open?'Lihat grafik':'Tutup grafik'
-}
+const actionIcon=path=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`
 function overview(){
  $('#asOf').textContent=fmtDay(todayISO())
  const paid=orders.filter(o=>o.paid).length,all=orders.length,portion=all?paid/all:0
@@ -232,31 +250,58 @@ function overview(){
  $('#gauge').innerHTML=`<div><svg viewBox="0 0 194 100" aria-hidden="true">${ticks}</svg><strong>${all?(portion*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%':'—'}<small>Nota lunas</small></strong></div><footer><div><small>Total nota</small>${all}</div><div><small>Sudah lunas</small>${paid}</div><div><small>Belum lunas</small>${all-paid}</div></footer>`
  plot()
 }
+const paymentTime=o=>Number(o.paidAt)||Number(o.updated)||0
+let summaryDay
+function matchesOrder(key,o,step,stage){
+ switch(key){
+  case 'all':return true
+  case 'active':return stage!=='done'
+  case 'waiting':return step===0
+  case 'unpaid':return !o.paid
+  case 'paid':return o.paid
+  case 'paidToday':return o.paid&&iso(new Date(paymentTime(o)))===summaryDay
+  case 'completedToday':return stage==='done'&&o.completedAt&&iso(new Date(o.completedAt))===summaryDay
+  default:return key===stage
+ }
+}
+const stageName=({step,flow})=>step===flow.length-1?'done':step===flow.length-2?'ready':'process'
+setInterval(()=>{if(!desk.hidden&&summaryDay!==todayISO())draw()},30000)
 function draw(){
+ summaryDay=todayISO()
  const paidOrders=orders.filter(o=>o.paid),paid=paidOrders.reduce((sum,o)=>sum+(Number(o.total)||0),0)
  const states=new Map(orders.map(o=>[o.id,stageState(o)]))
- const readyCount=orders.filter(o=>{const s=states.get(o.id);return s.step===s.flow.length-2}).length
- const active=orders.filter(o=>{const s=states.get(o.id);return s.step<s.flow.length-1}).length
+ const totals={active:0,waiting:0,ready:0,unpaid:0,completedToday:0,paidToday:0}
+ for(const o of orders){
+  const state=states.get(o.id),stage=stageName(state)
+  for(const key in totals)if(matchesOrder(key,o,state.step,stage))totals[key]+=key==='paidToday'?(Number(o.total)||0):1
+ }
+ const {active,ready:readyCount}=totals
+ for(const button of quickStats.children){
+  const key=button.dataset.quick
+  button.lastElementChild.textContent=key==='paidToday'?money(totals[key]):totals[key]
+ }
+ badge.hidden=!active;badge.textContent=active>99?'99+':active
+ badge.title=`${active} pesanan aktif`
  const metrics=[['process','Diproses',active-readyCount],['ready','Siap diambil',readyCount],['unpaid','Belum lunas',orders.length-paidOrders.length],['paid','Total lunas',money(paid)]]
  $('#count').innerHTML=metrics.map(([key,label,value],i)=>`<button data-filter="${key}" aria-pressed="${filter.value===key}"><small>${label}</small><strong>${value}</strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${metricIcons[i]}"/></svg></button>`).join('')
  $('#count').onclick=e=>{
   const key=e.target.closest('button')?.dataset.filter
   if(!key)return
-  $('#search').value='';itemFilter.value='';filter.value=key
-  navigate('queue');draw();$('[data-view=queue]').focus({preventScroll:true});window.scrollTo(0,0)
+  showOrders(key);$('[data-view=queue]').focus({preventScroll:true})
  }
  drawReport();overview();renderList()
 }
 function renderList(){
  syncFilter();syncItem()
+ for(const button of document.querySelectorAll('#quickStats button,#count button'))button.setAttribute('aria-pressed',String((button.dataset.quick||button.dataset.filter)===filter.value))
  const list=$('#orders'),q=$('#search').value.trim().toLowerCase()
  const expanded=new Set([...list.querySelectorAll('article:has(details[open])')].map(row=>row.dataset.order))
  list.replaceChildren()
  for(const o of orders){
   if(!`${o.name} ${o.id} ${o.phone} ${o.phone.replace(/^62/,'0')}`.toLowerCase().includes(q))continue
   const lines=linesOf(o),svc=services[o.service];if(!svc||(itemFilter.value!==''&&!lines.some(l=>services[l.service]?.item===+itemFilter.value)))continue
-  const {flow,step:state}=stageState(o),stage=state===flow.length-1?'done':state===flow.length-2?'ready':'process'
-  if(filter.value==='unpaid'?o.paid:filter.value==='paid'?!o.paid:filter.value!=='all'&&filter.value!==stage)continue
+  const status=stageState(o),{flow,step:state}=status,stage=stageName(status)
+  if(!matchesOrder(filter.value,o,state,stage))continue
   const card=document.createElement('article')
   card.dataset.order=o.id
   const date=v=>new Date(v+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:v.slice(0,4)===todayISO().slice(0,4)?undefined:'numeric'})
@@ -270,20 +315,31 @@ function renderList(){
   const [view,send]=card.querySelectorAll('a');view.href='cek.html#'+o.id;view.title='Buka halaman status pelanggan'
   const isReady=state===flow.length-2,msg=isReady?readyText(o):notaText(o),sendURL=wa(o.phone,msg)
   card.querySelector('.receiptLink').onclick=()=>openSlip(o.id,null,msg)
-  send.textContent=isReady?'Kabari':'Kirim nota'
+  card.querySelector('.receiptLink').insertAdjacentHTML('afterbegin',actionIcon('M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 8h6M9 12h5'))
+  send.innerHTML=actionIcon('M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5A9 9 0 1 1 21 11.5ZM8 10h8M8 14h5')+(isReady?'Kabari':'Kirim nota')
   send.title=isReady?'Kabari siap diambil + struk via WhatsApp':'Kirim nota + struk via WhatsApp'
   send.setAttribute('aria-label',send.title)
   send.href=sendURL;send.onclick=e=>shareOrderSlip(e,o,msg,sendURL,send)
   const pay=document.createElement('button');pay.type='button';pay.textContent=o.paid?'Koreksi lunas':'Tandai lunas';card.querySelector('.tools').append(pay)
   pay.className=o.paid?'correct':'settle'
+  pay.insertAdjacentHTML('afterbegin',actionIcon(o.paid?'M4 5v6h6M4 11a8 8 0 1 1 2 7':'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6'))
   pay.onclick=async()=>{
    if(!await askPayment(o)||!card.isConnected)return
    pay.disabled=true;const {db,f}=await session
    try{await f.updateDoc(f.doc(db,'orders',o.id),{paid:!o.paid,paidAt:o.paid?0:Date.now(),updated:Date.now()})}catch{pay.disabled=false;note.textContent='Pembayaran gagal disimpan.'}
   }
   const select=card.querySelector('select');flow.forEach((x,i)=>select.add(new Option(x,i)));select.value=String(state)
-  select.onchange=async()=>{select.disabled=true;note.textContent='Menyimpan status…';try{await save(o.id,{service:o.service,step:+select.value,v:2,due:o.due||'',pickup:o.pickup||''},lines)}catch{note.textContent='Status gagal disimpan.';draw()}}
-  picker(select,select.getAttribute('aria-label'));card.querySelector('.pick').setAttribute('aria-description',`Tahap ${state+1} dari ${flow.length}`);list.append(card)
+  select.onchange=async()=>{
+   select.disabled=true;note.textContent='Menyimpan status…'
+   const step=+select.value,completedAt=step===flow.length-1?Date.now():0
+   const payment=o.paid&&!o.paidAt?{paidAt:paymentTime(o)}:{}
+   try{await save(o.id,{service:o.service,step,completedAt,...payment,v:2,due:o.due||'',pickup:o.pickup||''},lines)}
+   catch{note.textContent='Status gagal disimpan.';draw()}
+  }
+  picker(select,select.getAttribute('aria-label'))
+  const control=card.querySelector('.pick')
+  control.setAttribute('aria-description',`Tahap ${state+1} dari ${flow.length}`)
+  list.append(card)
  }
  $('#resultCount').textContent=`${list.children.length} dari ${orders.length} pesanan`
  if(!list.children.length)list.textContent=q||itemFilter.value||filter.value!=='all'?'Tidak ada hasil.':'Belum ada pesanan. Pilih Buat Pesanan untuk mencatat cucian pertama.'

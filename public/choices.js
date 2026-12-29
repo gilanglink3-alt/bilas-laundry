@@ -27,7 +27,8 @@ function picker(input,title){
   trigger.setAttribute('aria-label',`${title}: ${trigger.textContent}`)
   trigger.disabled=input.disabled
   if(input.dataset.step){
-   trigger.dataset.step=input.value
+    trigger.dataset.step=input.value
+    trigger.dataset.progress=`${Number(input.value)+1}/${input.options.length}`
    const last=input.options.length-1
    trigger.dataset.stage=input.value===String(last)?'done':input.value===String(last-1)?'ready':'process'
   }
