@@ -18,7 +18,29 @@ body.staff dialog::backdrop{background:#0f1b2d80}
 
 /* Picker / payment sheet */
 body.staff #sheet{width:min(380px,94vw);padding:16px;border-radius:16px;background:#fff}
-.staff #sheet.choices{position:fixed;inset:auto;margin:0;width:292px;max-width:calc(100vw - 24px);box-shadow:0 12px 36px #1024431c}
+html:has(body.staff dialog[open]){overflow:hidden}
+body.staff #sheet[open]{display:flex;flex-direction:column;position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:560px;max-height:90dvh;padding:0 16px calc(14px + env(safe-area-inset-bottom));border:0;border-radius:22px 22px 0 0;overscroll-behavior:contain}
+body.staff #sheet.choices{background:#f5f9ff;color:var(--ink);overflow:hidden}
+#sheet>.row{flex:none;position:sticky;top:0;background:inherit;z-index:1;padding:12px 0 4px}
+#sheet.choices h3{color:var(--ink);font-size:21px;letter-spacing:-.02em}
+#sheet.choices #dismissSheet{background:transparent;border:0;color:var(--ink)}
+#sheet.choices #options{min-height:0;margin-top:8px;gap:10px}
+#sheet.choices #options input{flex:none;font-size:16px;color:#102443}
+#sheet.choices #options p{color:var(--muted)}
+#sheet.choices .choiceList{position:relative;overflow:auto;overscroll-behavior:contain;gap:0;scroll-padding:4px;min-height:0}
+#sheet .choiceList button{flex:none;min-height:50px;padding:10px 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--ink);background:transparent;font-size:16px;line-height:1.4}
+#sheet .choiceList button:hover{background:#e6f0fe}
+#sheet .choiceList button[aria-pressed=true]{background:#dbeaff;color:#11489e;border-radius:8px}
+#sheet .choiceList button[aria-pressed=true]:after{content:'';width:7px;height:14px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 8px 4px auto}
+#sheet[data-key=step] .choiceList{counter-reset:stage}
+#sheet[data-key=step] .choiceList button:before{counter-increment:stage;content:counter(stage);border:1px solid currentColor;border-radius:50%;width:25px;line-height:25px;text-align:center;font-size:14px;flex:none}
+#sheet.choices button:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
+#sheet.calendar #options .row button{width:44px;justify-content:center;font-size:24px}
+#sheet.calendar #options .week{grid-template-columns:repeat(7,minmax(0,1fr));gap:0}
+@media(min-width:761px) and (min-height:560px) and (pointer:fine){
+ body.staff #sheet[open]{inset:0;width:390px;margin:auto;border-radius:16px}
+ body.staff #sheet.choices[open]{inset:auto;margin:0;width:316px}
+}
 #sheet>.row{gap:10px}
 #sheet h3{font-size:18px}
 #dismissSheet{width:44px;min-height:44px;padding:0;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:400 22px/1 Inter,Arial,sans-serif}
@@ -42,6 +64,5 @@ body.staff #sheet{width:min(380px,94vw);padding:16px;border-radius:16px;backgrou
 #options button,#slipNote,#closeSlip,#sendSlip,#download,#shareSlip{font-size:15px}
 #closeSlip{min-height:44px}
 @media(max-width:760px){
- body.staff #sheet:where(.choices,.calendar,.payment){inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:84dvh;border-radius:16px 16px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
  .staff #slip{padding:12px 12px 0;max-height:94dvh}
 }

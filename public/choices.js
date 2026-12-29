@@ -1,4 +1,6 @@
 const sheet=$('#sheet'),options=$('#options')
+const anchoredMenu=matchMedia('(min-width:761px) and (min-height:560px) and (pointer:fine)')
+anchoredMenu.onchange=()=>{if(sheet.open)sheet.style.cssText=''}
 $('#dismissSheet').onclick=()=>sheet.close()
 sheet.onclick=e=>{
  const r=sheet.getBoundingClientRect()
@@ -6,8 +8,9 @@ sheet.onclick=e=>{
 }
 function panel(title,mode,anchor){
  options.replaceChildren();$('#sheetTitle').textContent=title;sheet.className=mode
- sheet.style.cssText='';sheet.showModal()
- if(mode==='choices'&&innerWidth>760){
+ sheet.dataset.key=anchor?.dataset.key||''
+ sheet.style.cssText='';sheet.showModal();sheet.scrollTop=0
+ if(mode==='choices'&&anchoredMenu.matches){
   const r=anchor.getBoundingClientRect(),below=innerHeight-r.bottom-20,above=r.top-20
   sheet.style.left=Math.max(12,Math.min(r.left,innerWidth-sheet.offsetWidth-12))+'px'
   sheet.style.maxHeight=Math.max(below,above)+'px'
@@ -49,7 +52,10 @@ function picker(input,title){
     input.value=option.value;input.dispatchEvent(new Event('change',{bubbles:true}));sync()
    }
   }
-  options.append(list);list.querySelector('[aria-pressed=true]')?.focus()
+   options.append(list)
+   const current=list.querySelector('[aria-pressed=true]')
+   current?.focus({preventScroll:true})
+   if(current)list.scrollTop=Math.max(0,current.offsetTop-(list.clientHeight-current.offsetHeight)/2)
   options.onkeydown=e=>{
    if(!['ArrowUp','ArrowDown'].includes(e.key))return
    e.preventDefault();const visible=[...list.querySelectorAll('button:not([hidden])')]

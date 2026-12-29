@@ -6,10 +6,10 @@
 <p id="note" role="status"></p>
 <section hidden id="desk">
 <nav aria-label="Menu staf"><small>Ruang staf</small>
-<button data-view="queue" aria-current="page">Daftar Pesanan</button>
-<button id="new" aria-controls="createPage">Buat Pesanan</button>
+<button data-view="queue" aria-current="page" aria-label="Daftar Pesanan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18l-4-2-4 2-4-2-4 2zM8 8h8M8 13h6"/></svg><span>Daftar </span>Pesanan</button>
+<button id="new" data-view="createPage" aria-controls="createPage" aria-label="Buat Pesanan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Buat<span> Pesanan</span></button>
 <button data-view="laporan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h17M9 15v-4m5 4V5m5 10V8"/></svg>Laporan</button>
-<button data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="6" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Tarif &amp; gerai</button></nav>
+<button data-view="settings" aria-label="Tarif dan gerai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="6" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg><span>Tarif &amp; </span>Gerai</button></nav>
 
 <section id="laporan" hidden>
 <div class="pageHead"><h2>Dasbor <span>gerai</span></h2><small id="asOf"></small></div>
@@ -25,10 +25,10 @@
 <form id="store"><div class="pair"><label>Alamat publik<input name="address" maxlength="220"></label><label>Jam buka<input name="hours" maxlength="100"></label></div><label>Kategori layanan<select id="rateGroup"></select></label><div id="rates"></div><button class="primary">Simpan perubahan</button></form></section>
 
 <section id="queue">
-<h2 class="pageHead">Daftar <span>pesanan</span></h2>
+<div class="pageHead"><h2>Daftar <span>pesanan</span></h2><small id="resultCount" role="status"></small></div>
 <div class="records">
 <div class="recordsHead">
-<div class="filters"><input type="search" aria-label="Cari pesanan" id="search" placeholder="Cari nama, WhatsApp, atau kode"><select id="itemFilter" aria-label="Kategori pesanan"><option value="">Semua kategori</option></select><select id="filter" aria-label="Filter pesanan"><option value="all">Semua pesanan</option><option value="process">Sedang diproses</option><option value="ready">Siap diambil</option><option value="done">Selesai</option><option value="unpaid">Belum lunas</option><option value="paid">Sudah lunas</option></select></div></div>
+<div class="filters"><label class="lookup"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="Cari pesanan" id="search" placeholder="Cari nama, nomor WA, atau kode"></label><select id="itemFilter" aria-label="Kategori pesanan"><option value="">Semua kategori</option></select><select id="filter" aria-label="Filter pesanan"><option value="all">Semua pesanan</option><option value="process">Sedang diproses</option><option value="ready">Siap diambil</option><option value="done">Selesai</option><option value="unpaid">Belum lunas</option><option value="paid">Sudah lunas</option></select></div></div>
 <div id="orders"></div>
 </div>
 </section>
@@ -36,7 +36,7 @@
 
 <section hidden id="createPage" aria-labelledby="createTitle">
 <div class="createWrap">
-<div class="createHead"><h1 id="createTitle">Buat <span>pesanan</span></h1><button class="closeCreate" id="close" type="button">Kembali</button></div>
+<div class="pageHead"><h1 id="createTitle">Buat <span>pesanan</span></h1></div>
 <form id="add">
 <div class="createGrid">
 <section class="panel customerPanel"><div class="panelHead"><span class="num">01</span><h2>Pelanggan</h2><p id="codeInfo"></p></div>

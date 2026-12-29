@@ -21,13 +21,14 @@ for(const select of [fields.category,rateGroup,itemFilter]){
 const tabs=desk.querySelectorAll('[data-view]')
 exit.before(desk.querySelector('nav'))
 function navigate(view){
+ if(view===createPage.id&&!activeCode)openNew()
  for(const tab of tabs){
   const active=tab.dataset.view===view
   $('#'+tab.dataset.view).hidden=!active
   if(active)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')
  }
 }
-tabs.forEach(tab=>tab.onclick=()=>navigate(tab.dataset.view))
+tabs.forEach(tab=>tab.onclick=()=>{navigate(tab.dataset.view);window.scrollTo(0,0)})
 $('#rates').innerHTML=services.map((s,i)=>`<fieldset><legend>${s.treatment}</legend><label>Tarif (Rp/${s.unit})<input type="number" name="rate${i}" min="0" max="9999999" placeholder="Tanya via WA"></label><label>Estimasi (hari)<input type="number" name="days${i}" min="1" max="30" step="1" placeholder="${s.days}"></label></fieldset>`).join('')
 function showRates(){
  Array.from($('#rates').children).forEach((row,i)=>row.hidden=services[i].item!==+rateGroup.value)
@@ -86,24 +87,21 @@ function resetSuggestions(){
  Array.from($('#rates').children).forEach((row,i)=>row.querySelector('legend').textContent=services[i].treatment)
  showRates()
 }
-function closeCreate(){
- if(!document.body.classList.contains('creating'))return
- document.body.classList.remove('creating');createPage.hidden=true
- if(location.hash==='#buat')history.replaceState(null,'',location.pathname+location.search)
-}
 function clearDesk(){
  $('#slip').close()
  resetSuggestions()
  sheet.close();options.replaceChildren();$('#trend').replaceChildren();$('#gauge').replaceChildren()
  navigate('queue');itemFilter.value='';filter.value='all'
- unsubscribe();orders=[];desk.hidden=true;exit.hidden=true;closeCreate();add.reset();login.reset();login.hidden=false;$('#orders').replaceChildren();$('#search').value='';$('#count').textContent='';$('#laporanIsi').replaceChildren()
+ unsubscribe();orders=[];desk.hidden=true;exit.hidden=true;activeCode='';add.reset();login.reset();login.hidden=false;$('#orders').replaceChildren();$('#search').value='';$('#count').textContent='';$('#laporanIsi').replaceChildren()
 }
 session.then(({auth,a,db,f})=>a.onAuthStateChanged(auth,user=>{
  clearDesk();if(!user)return
  login.hidden=true;exit.hidden=false;note.textContent='Memeriksa akses…';loadProfile()
  unsubscribe=f.onSnapshot(f.collection(db,'orders'),{includeMetadataChanges:true},snap=>{
   if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return
-  note.textContent='';desk.hidden=false;orders=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.updated||0)-(a.updated||0));draw()
+  note.textContent='';desk.hidden=false
+  orders=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.created||0)-(a.created||0)||a.id.localeCompare(b.id))
+  draw()
  },()=>{clearDesk();login.hidden=true;exit.hidden=false;note.textContent='Akses ditolak. Periksa UID staf dan aturan Firestore, lalu keluar.'})
 })).catch(()=>note.textContent='Firebase belum dapat dimuat. Periksa internet dan muat ulang halaman.')
 $('#reveal').onchange=e=>$('#password').type=e.target.checked?'text':'password'
@@ -156,13 +154,7 @@ function openNew(){
  add.reset();alertBox.textContent=''
  activeCode=newCode();$('#codeInfo').textContent='Kode nota: '+activeCode
  fields.pickup.min=todayISO();syncDate();basket.replaceChildren();addLine(itemFilter.value||'0')
- document.body.classList.add('creating');createPage.hidden=false
- if(location.hash!=='#buat')history.pushState({buat:1},'','#buat')
- window.scrollTo(0,0);fields.customer.focus()
 }
-$('#new').onclick=openNew
-$('#close').onclick=closeCreate
-addEventListener('popstate',()=>{if(location.hash!=='#buat')closeCreate()})
 async function save(id,data,lines=data.lines){
  const {f,db}=await session,b=f.writeBatch(db),updated=Date.now()
  b.set(f.doc(db,'orders',id),{...data,updated},{merge:true})
@@ -196,12 +188,12 @@ add.onsubmit=async e=>{
  const data={name:fields.customer.value.trim(),phone,service:lines[0].service,lines,total,step:0,due,pickup,paid:false,paidAt:0,created:Date.now(),v:2}
  try{
   await save(id,data)
-  const o={...data,id};$('#search').value='';filter.value='all';itemFilter.value='';closeCreate();navigate('queue');draw();openSlip(id,o,notaText(o))
+  const o={...data,id};$('#search').value='';filter.value='all';itemFilter.value='';activeCode='';navigate('queue');draw();window.scrollTo(0,0);openSlip(id,o,notaText(o))
  }catch{alertBox.textContent='Gagal menyimpan. Periksa aturan Firestore.'}
  finally{button.disabled=false}
 }
-$('#search').oninput=draw
-filter.onchange=draw
+$('#search').oninput=renderList
+filter.onchange=renderList
 itemFilter.onchange=draw
 function drawReport(){
  const box=$('#laporanIsi'),paid=orders.filter(o=>o.paid).map(o=>({...o,paidTime:Number(o.paidAt)||Number(o.updated)||0})).sort((a,b)=>b.paidTime-a.paidTime)
@@ -241,8 +233,6 @@ function overview(){
  plot()
 }
 function draw(){
- syncFilter();syncItem()
- const list=$('#orders'),q=$('#search').value.trim().toLowerCase();list.replaceChildren()
  const paidOrders=orders.filter(o=>o.paid),paid=paidOrders.reduce((sum,o)=>sum+(Number(o.total)||0),0)
  const states=new Map(orders.map(o=>[o.id,stageState(o)]))
  const readyCount=orders.filter(o=>{const s=states.get(o.id);return s.step===s.flow.length-2}).length
@@ -255,21 +245,29 @@ function draw(){
   $('#search').value='';itemFilter.value='';filter.value=key
   navigate('queue');draw();$('[data-view=queue]').focus({preventScroll:true});window.scrollTo(0,0)
  }
- drawReport();overview()
+ drawReport();overview();renderList()
+}
+function renderList(){
+ syncFilter();syncItem()
+ const list=$('#orders'),q=$('#search').value.trim().toLowerCase()
+ const expanded=new Set([...list.querySelectorAll('article:has(details[open])')].map(row=>row.dataset.order))
+ list.replaceChildren()
  for(const o of orders){
   if(!`${o.name} ${o.id} ${o.phone} ${o.phone.replace(/^62/,'0')}`.toLowerCase().includes(q))continue
   const lines=linesOf(o),svc=services[o.service];if(!svc||(itemFilter.value!==''&&!lines.some(l=>services[l.service]?.item===+itemFilter.value)))continue
-  const {flow,step:state}=states.get(o.id),stage=state===flow.length-1?'done':state===flow.length-2?'ready':'process'
+  const {flow,step:state}=stageState(o),stage=state===flow.length-1?'done':state===flow.length-2?'ready':'process'
   if(filter.value==='unpaid'?o.paid:filter.value==='paid'?!o.paid:filter.value!=='all'&&filter.value!==stage)continue
   const card=document.createElement('article')
-  const initials=o.name.trim().split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()
-  const date=v=>new Date(v+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})
-  card.innerHTML=`<div class="customer"><i aria-hidden="true">${esc(initials)}</i><div><h3>${esc(o.name)}</h3><small>${esc(o.phone)}</small><a aria-label="Lihat status ${esc(o.id)}">${esc(o.id)} ↗</a></div></div>
-   <div class="detail">${lines.length>1?`<details><summary>${lines.length} layanan</summary><p>${esc(receipt(o))}</p></details>`:`${svc.name} · ${esc(lines[0].weight)} ${svc.unit}`}<small>${o.due?'Est. '+date(o.due):''}${o.pickup?'<br>Diambil '+date(o.pickup):''}</small></div>
-   <select data-step="${state}" data-stage="${stage}" aria-label="Status ${esc(o.name)}"></select>
-   <div class="bill"><strong>${money(o.total)}</strong><small>${o.paid?'Lunas':'Belum lunas'}</small></div>
+  card.dataset.order=o.id
+  const date=v=>new Date(v+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:v.slice(0,4)===todayISO().slice(0,4)?undefined:'numeric'})
+  const dates=[o.due&&stage==='process'?'Estimasi '+date(o.due):'',o.pickup&&stage!=='done'?'Jadwal ambil '+date(o.pickup):''].filter(Boolean)
+  card.innerHTML=`<div class="customer"><div><h3>${esc(o.name)}</h3><small>${esc(o.phone)}</small><a aria-label="Lihat status ${esc(o.id)}">${esc(o.id)} ↗</a></div></div>
+   <div class="detail">${lines.length>1?`<details><summary>${lines.length} layanan</summary><p>${esc(receipt(o))}</p></details>`:`${svc.name} · ${esc(lines[0].weight)} ${svc.unit}`}<small>${dates.join(' · ')}</small></div>
+   <div class="stageControl"><select data-step="${state}" data-stage="${stage}" aria-label="Status ${esc(o.name)}"></select><div class="trace" aria-hidden="true">${flow.map((_,i)=>`<i class="${i<=state?'filled':''}"></i>`).join('')}</div></div>
+   <div class="bill" data-paid="${!!o.paid}"><strong>${money(o.total)}</strong><small>${o.paid?'Lunas':'Belum lunas'}</small></div>
    <div class="orderActions" role="group" aria-label="Tindakan untuk ${esc(o.name)}"><button class="receiptLink" aria-label="Lihat struk PNG">Struk</button><div class="tools"><a target="_blank" rel="noopener"></a></div></div>`
-  const [view,send]=card.querySelectorAll('a');view.href='cek.html#'+o.id;view.textContent=o.id+' · Cek';view.title='Buka halaman status pelanggan'
+  if(expanded.has(o.id))card.querySelector('details')?.setAttribute('open','')
+  const [view,send]=card.querySelectorAll('a');view.href='cek.html#'+o.id;view.title='Buka halaman status pelanggan'
   const isReady=state===flow.length-2,msg=isReady?readyText(o):notaText(o),sendURL=wa(o.phone,msg)
   card.querySelector('.receiptLink').onclick=()=>openSlip(o.id,null,msg)
   send.textContent=isReady?'Kabari':'Kirim nota'
@@ -285,8 +283,9 @@ function draw(){
   }
   const select=card.querySelector('select');flow.forEach((x,i)=>select.add(new Option(x,i)));select.value=String(state)
   select.onchange=async()=>{select.disabled=true;note.textContent='Menyimpan status…';try{await save(o.id,{service:o.service,step:+select.value,v:2,due:o.due||'',pickup:o.pickup||''},lines)}catch{note.textContent='Status gagal disimpan.';draw()}}
-  picker(select,select.getAttribute('aria-label'));list.append(card)
+  picker(select,select.getAttribute('aria-label'));card.querySelector('.pick').setAttribute('aria-description',`Tahap ${state+1} dari ${flow.length}`);list.append(card)
  }
+ $('#resultCount').textContent=`${list.children.length} dari ${orders.length} pesanan`
  if(!list.children.length)list.textContent=q||itemFilter.value||filter.value!=='all'?'Tidak ada hasil.':'Belum ada pesanan. Pilih Buat Pesanan untuk mencatat cucian pertama.'
  else list.insertAdjacentHTML('afterbegin','<div class="columns"><div>Pelanggan / Nota</div><div>Layanan</div><div>Status</div><div>Pembayaran</div><div>Tindakan</div></div>')
 }
