@@ -1,5 +1,5 @@
 const businessWA = '6285113036835'
-const siteURL = 'https://gilanglink3-alt.github.io/bilas-laundry/public/'
+const siteURL = 'https://bilaslaundry-pink.vercel.app/'
 const firebaseConfig = {
  apiKey:'AIzaSyCbDzc29U_8_4hc7M_oUVWgcaHsw0WHzJk',authDomain:'laundry-aa7b3.firebaseapp.com',projectId:'laundry-aa7b3',storageBucket:'laundry-aa7b3.firebasestorage.app',messagingSenderId:'43894437920',appId:'1:43894437920:web:c244fe57e92dc0b56f6445'
 }
