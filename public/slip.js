@@ -70,7 +70,7 @@ function downloadFile(file){
  link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove()
  setTimeout(()=>URL.revokeObjectURL(url),10000)
 }
-async function openSlip(id,fallback){
+async function openSlip(id,fallback,message=''){
  const o=orders.find(item=>item.id===id)||fallback
  if(!o)return
  const token=++slipVersion
@@ -87,37 +87,21 @@ async function openSlip(id,fallback){
   slipNote.textContent=o.paid?'':qr?'Cek nama merchant dan nominal di aplikasi pembayaran sebelum mengirim struk.':invalid?'QRIS gagal dibuat. Struk ini tidak memuat kode pembayaran.':'QRIS belum dipasang di perangkat ini.'
   if(canShareFile(file)){
    shareSlip.hidden=false
-   shareSlip.onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')slipNote.textContent='Unduh PNG lalu kirim dari galeri.'}}
+   shareSlip.onclick=async()=>{try{await navigator.share({files:[file],...(message?{text:message}:{})})}catch(e){if(e.name!=='AbortError')slipNote.textContent='Unduh PNG lalu kirim dari galeri.'}}
   }
  }catch{if(token===slipVersion)slipNote.textContent='Struk gagal dibuat. Periksa nominal atau pengaturan QRIS.'}
 }
-async function fallbackDownload(o){
+async function downloadOrderSlip(o,button){
+ if(button.getAttribute('aria-busy')==='true')return
+ button.setAttribute('aria-busy','true')
  try{
   const canvas=document.createElement('canvas'),{qr}=await slipCode(o)
   paintSlip(o,qr,canvas);downloadFile((await pngFile(canvas,o.id)).file)
-  note.textContent='Struk diunduh karena browser ini belum bisa berbagi gambar otomatis. Lampirkan PNG ke chat WhatsApp.'
+  note.textContent='Struk diunduh. Tempel PNG di chat WhatsApp yang terbuka.'
  }catch{note.textContent='Struk gagal dibuat.'}
+ finally{button.removeAttribute('aria-busy')}
 }
-async function shareOrderSlip(event,o,message,href,button){
- const probe=new File([''],`Bilas-${o.id}.png`,{type:'image/png'})
- if(!canShareFile(probe)){setTimeout(()=>fallbackDownload(o),0);return}
- event.preventDefault()
- if(button.getAttribute('aria-busy')==='true')return
- button.setAttribute('aria-busy','true')
- let file=null
- try{
-  const canvas=document.createElement('canvas'),{qr}=await slipCode(o)
-  paintSlip(o,qr,canvas);file=(await pngFile(canvas,o.id)).file
-  await navigator.share({files:[file],text:message})
- }catch(e){
-  if(e.name!=='AbortError'){
-   if(file)downloadFile(file)
-   else try{
-    const canvas=document.createElement('canvas'),{qr}=await slipCode(o)
-    paintSlip(o,qr,canvas);file=(await pngFile(canvas,o.id)).file;downloadFile(file)
-   }catch{}
-   window.open(href,'_blank','noopener')
-   note.textContent=file?'Menu berbagi gagal. Struk diunduh; lampirkan ke chat WhatsApp.':'Struk gagal dibuat.'
-  }
- }finally{button.removeAttribute('aria-busy')}
+function shareOrderSlip(event,o,message,href,button){
+ note.textContent='Menyiapkan struk…'
+ setTimeout(()=>downloadOrderSlip(o,button),0)
 }

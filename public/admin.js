@@ -193,7 +193,7 @@ add.onsubmit=async e=>{
   savedInfo.textContent=`Kode nota: ${id}\n${receipt(data)}\nTotal: ${money(total)}\nEstimasi selesai: ${fmtDay(due)}`+(pickup?`\nRencana diambil: ${fmtDay(pickup)}`:'')
   const o={...data,id},msg=notaText(o),sendURL=wa(phone,msg)
   kirim.href=sendURL;kirim.onclick=e=>shareOrderSlip(e,o,msg,sendURL,kirim)
-  $('#viewSlip').onclick=()=>openSlip(id,o)
+  $('#viewSlip').onclick=()=>openSlip(id,o,msg)
   add.hidden=true;saved.hidden=false
  }catch{alertBox.textContent='Gagal menyimpan. Periksa aturan Firestore.'}
  finally{button.disabled=false}
@@ -261,8 +261,8 @@ function draw(){
    <div class="bill"><strong>${money(o.total)}</strong><small>${o.paid?'Lunas':'Belum lunas'}</small></div>
    <div class="orderActions" role="group" aria-label="Tindakan untuk ${esc(o.name)}"><button class="receiptLink" aria-label="Lihat struk PNG">Struk</button><div class="tools"><a target="_blank" rel="noopener"></a></div></div>`
   const [view,send]=card.querySelectorAll('a');view.href='cek.html#'+o.id
-  card.querySelector('.receiptLink').onclick=()=>openSlip(o.id)
   const isReady=state===stages.length-2,msg=isReady?readyText(o):notaText(o),sendURL=wa(o.phone,msg)
+  card.querySelector('.receiptLink').onclick=()=>openSlip(o.id,null,msg)
   send.textContent=isReady?'Kabari':'Kirim nota'
   send.title=isReady?'Kabari siap diambil + struk via WhatsApp':'Kirim nota + struk via WhatsApp'
   send.setAttribute('aria-label',send.title)
