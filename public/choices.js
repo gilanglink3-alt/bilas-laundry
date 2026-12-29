@@ -70,7 +70,7 @@ function calendar(input){
  trigger.setAttribute('aria-haspopup','dialog');input.hidden=true;input.after(trigger)
  const sync=()=>trigger.textContent=input.value?fmtDay(input.value):'Pilih tanggal'
  trigger.onclick=()=>{
-  panel('Rencana diambil','calendar');options.onkeydown=null
+  panel(input.form.elements.delivery.value==='diantar'?'Rencana diantar':'Rencana diambil','calendar');options.onkeydown=null
   const today=todayISO(),month=new Date((input.value||today).slice(0,7)+'-01T12:00')
   const select=value=>{input.value=value;sync();sheet.close()}
   function render(){
@@ -95,10 +95,12 @@ function askPayment(order){
  const detail=document.createElement('p');detail.textContent=`${order.name} · ${order.id}`
  const total=document.createElement('strong');total.textContent=money(order.total)
  const ok=document.createElement('button');ok.id='approve';ok.className='primary';ok.textContent=order.paid?'Batalkan pelunasan':'Tandai lunas'
- options.append(detail,total,ok)
+ const methods=$('#payKind').cloneNode(true);methods.removeAttribute('id');methods.hidden=order.paid
+ for(const input of methods.querySelectorAll('input'))input.name='paymentChoice'
+ options.append(detail,total,methods,ok)
  return new Promise(resolve=>{
   let approved=false
-  ok.onclick=()=>{approved=true;sheet.close()}
+  ok.onclick=()=>{approved=order.paid?'reverse':methods.querySelector(':checked').value;sheet.close()}
   sheet.addEventListener('close',()=>resolve(approved),{once:true})
  })
 }

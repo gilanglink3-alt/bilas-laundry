@@ -33,10 +33,14 @@ tabs.forEach(tab=>tab.onclick=e=>{
  if(e.target===badge)return showOrders('active')
  navigate(tab.dataset.view);window.scrollTo(0,0)
 })
-function showOrders(key){
- $('#search').value='';itemFilter.value='';filter.value=key
+let pageIndex=0,lastQuery='',searchTimer
+function showOrders(key,reset=false){
+ if(reset){$('#search').value='';itemFilter.value=''}
+ filter.value=key;pageIndex=0
  navigate('queue');renderList();window.scrollTo(0,0)
 }
+filter.querySelector('[value=ready]').textContent='Semua siap diserahkan'
+for(const [key,label] of [['waiting','Antrean'],['completedToday','Selesai hari ini'],['paidToday','Lunas hari ini'],['delivery','Semua antar aktif']])filter.add(new Option(label,key))
 for(const button of quickStats.children){
  const key=button.dataset.quick
  if(!filter.querySelector(`option[value="${key}"]`))filter.add(new Option(button.firstChild.textContent,key))
@@ -101,6 +105,7 @@ function resetSuggestions(){
  showRates()
 }
 function clearDesk(){
+ cancelled=[];returning.replaceChildren();clearTimeout(searchTimer);pageIndex=0
  $('#slip').close()
  resetSuggestions()
  sheet.close();options.replaceChildren();$('#trend').replaceChildren();$('#gauge').replaceChildren()
@@ -111,9 +116,11 @@ session.then(({auth,a,db,f})=>a.onAuthStateChanged(auth,user=>{
  clearDesk();if(!user)return
  login.hidden=true;exit.hidden=false;note.textContent='Memeriksa akses…';loadProfile()
  unsubscribe=f.onSnapshot(f.collection(db,'orders'),{includeMetadataChanges:true},snap=>{
-  if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return
+  cached=snap.metadata.fromCache||false;syncIndicator()
+  if(cached||snap.metadata.hasPendingWrites)return
   note.textContent='';desk.hidden=false
-  orders=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.created||0)-(a.created||0)||a.id.localeCompare(b.id))
+  const all=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.created||0)-(a.created||0)||a.id.localeCompare(b.id))
+  orders=all.filter(o=>!o.cancelledAt);cancelled=all.filter(o=>o.cancelledAt)
   draw()
  },()=>{clearDesk();login.hidden=true;exit.hidden=false;note.textContent='Akses ditolak. Periksa UID staf dan aturan Firestore, lalu keluar.'})
 })).catch(()=>note.textContent='Firebase belum dapat dimuat. Periksa internet dan muat ulang halaman.')
@@ -135,7 +142,9 @@ function addLine(categoryId='0'){
  service.onchange=()=>{
   const unit=services[service.value].unit,decimal=unit==='kg'||unit==='m²'
   weight.previousElementSibling.textContent=unit==='kg'?'Berat (kg)':unit==='m²'?'Luas (m²)':`Jumlah (${unit})`
-  weight.min=weight.step=decimal?'0.01':'1';weight.value=decimal?'':'1'
+  weight.min=weight.step=decimal?'0.01':'1'
+  if(weight.dataset.unit!==unit)weight.value=decimal?'':'1'
+  weight.dataset.unit=unit
   rate.previousElementSibling.textContent=`Tarif (Rp/${unit})`;rate.value=rates[service.value]||''
   updateSummary()
  }
@@ -146,6 +155,42 @@ function addLine(categoryId='0'){
  row.querySelector('.remove').onclick=()=>{if(basket.children.length>1){row.remove();updateSummary()}}
  category.onchange();return row
 }
+const normalizePhone=value=>String(value||'').replace(/[\s()+.\-]/g,'').replace(/^0/,'62')
+const returning=$('#returning')
+let selectedAddress=''
+function suggestCustomers(e){
+ returning.replaceChildren()
+ if(selectedAddress&&fields.address.value===selectedAddress)fields.address.value=''
+ selectedAddress=''
+ const q=e.target.value.toLowerCase().trim(),byName=e.target===fields.customer
+ if(q.length<2)return
+ const found=new Map()
+ for(const o of orders){
+  const phone=normalizePhone(o.phone)
+  if(!phone||!(byName?o.name.toLowerCase().includes(q):phone.includes(normalizePhone(q))))continue
+  if(!found.has(phone))found.set(phone,{name:o.name,address:''})
+  const entry=found.get(phone)
+  if(entry.name===o.name&&!entry.address&&o.address)entry.address=o.address
+ }
+ for(const [phone,entry] of [...found].slice(0,4)){
+  const button=document.createElement('button');button.type='button'
+  button.textContent=`${entry.name} · ${phone.replace(/^62/,'0')}${entry.address?' — '+entry.address:''}`
+  button.onclick=()=>{
+   fields.customer.value=entry.name;fields.phone.value=phone.replace(/^62/,'0')
+   fields.address.value=selectedAddress=entry.address;returning.replaceChildren()
+  }
+  returning.append(button)
+ }
+}
+fields.customer.oninput=fields.phone.oninput=suggestCustomers
+function syncHandover(){
+ $('#payKind').hidden=fields.initialPaid.value!=='true'
+ const deliver=fields.delivery.value==='diantar'
+ $('#addressField').hidden=fields.address.disabled=!deliver
+ fields.address.required=deliver
+ $('#handoverDate').textContent=deliver?'Rencana diantar (opsional)':'Rencana diambil (opsional)'
+}
+add.addEventListener('change',syncHandover)
 $('#more').onclick=()=>{
  for(const input of basket.querySelectorAll('input'))if(!input.reportValidity())return
  const row=addLine();row.scrollIntoView({block:'center'});row.querySelector('.pick').click()
@@ -164,49 +209,135 @@ function updateSummary(){
 }
 add.oninput=updateSummary
 function openNew(){
- add.reset();alertBox.textContent=''
+ add.reset();syncHandover();returning.replaceChildren();selectedAddress='';alertBox.textContent=''
  activeCode=newCode();$('#codeInfo').textContent='Kode nota: '+activeCode
  fields.pickup.min=todayISO();syncDate();basket.replaceChildren();addLine(itemFilter.value||'0')
 }
-async function save(id,data,lines=data.lines){
- const {f,db}=await session,b=f.writeBatch(db),updated=Date.now()
- b.set(f.doc(db,'orders',id),{...data,updated},{merge:true})
- const tracking={service:data.service,step:data.step,updated,due:data.due||'',pickup:data.pickup||'',v:2}
- if(lines?.length>1)tracking.services=[...new Set(lines.map(l=>l.service))]
- b.set(f.doc(db,'tracking',id),tracking)
- await b.commit()
+let cancelled=[],cached=true
+const pending=new Set()
+function syncIndicator(){
+ const el=$('#syncState')
+ el.textContent=!navigator.onLine?'Offline · Periksa koneksi sebelum menyimpan':pending.size?'Menyimpan perubahan…':cached?'Menunggu sinkronisasi…':''
+ el.hidden=!el.textContent
+}
+window.addEventListener('offline',syncIndicator);window.addEventListener('online',syncIndicator)
+filter.add(new Option('Dibatalkan','cancelled'))
+async function save(id,data,previous=null,action='Pesanan dibuat'){
+ if(!navigator.onLine||cached)throw Error('Tunggu koneksi dan sinkronisasi sebelum menyimpan.')
+ if(pending.has(id))throw Error('Nota ini sedang disimpan.')
+ pending.add(id);syncIndicator()
+ try{
+  const {f,db,auth}=await session,ref=f.doc(db,'orders',id),tracking=f.doc(db,'tracking',id)
+  await f.runTransaction(db,async tx=>{
+   const old=(await tx.get(ref)).data()
+   if(!previous&&old)throw Error('Kode nota sudah dipakai. Cek daftar sebelum membuat nota baru.')
+   if(previous&&(!old||old.cancelledAt||old.updated!==previous.updated||old.revision!==previous.revision))throw Error('Pesanan sudah berubah. Buka ulang dari daftar.')
+   const updated=Date.now(),revision=(old?.revision||0)+1
+   const event={at:updated,actor:auth.currentUser?.email||auth.currentUser?.uid||'Staf',action}
+   const next={...old,...data,updated,revision,history:[...(old?.history||[]),event]}
+   tx.set(ref,next)
+   if(next.cancelledAt){tx.delete(tracking);return}
+   if(previous&&data.step===undefined&&data.due===undefined&&data.pickup===undefined)return
+   const status={service:next.service,step:next.step,updated,due:next.due||'',pickup:next.pickup||''}
+   if(next.v===2)status.v=2
+   if(next.lines?.length>1)status.services=[...new Set(next.lines.map(l=>l.service))]
+   tx.set(tracking,status)
+  })
+ }catch(error){throw error.code?Error('Gagal menyimpan. Periksa koneksi dan akses gerai.'):error}
+ finally{pending.delete(id);syncIndicator()}
+}
+async function changePayment(o){
+ const choice=await askPayment(o)
+ if(!choice)return
+ const paid=!o.paid,paymentMethod=paid?choice:''
+ try{await save(o.id,{paid,paymentMethod,paidAt:paid?Date.now():0},o,`${paid?'Lunas':'Pelunasan dikoreksi'} · ${money(o.total)} · ${paid?choice:o.paymentMethod||'metode lama'}`)}
+ catch(error){note.textContent=error.message;note.scrollIntoView({block:'center'})}
+}
+function manageOrder(o){
+ panel('Kelola · '+o.id,'payment');options.onkeydown=null
+ const form=document.createElement('form');form.className='orderEditor';options.append(form)
+ const history=(o.history||[]).slice().reverse().map(h=>`<p>${esc(new Date(h.at).toLocaleString('id-ID'))} · ${esc(h.actor)}<br>${esc(h.action)}</p>`).join('')
+ form.innerHTML=`<strong>${esc(o.name)} · ${money(o.total)}</strong><details ${o.cancelledAt?'open':''}><summary>Riwayat transaksi</summary>${history||'<p>Belum ada perubahan tercatat.</p>'}</details>`
+ if(o.cancelledAt)return
+ form.insertAdjacentHTML('beforeend',`<label>Nama pelanggan<input name="customer" required maxlength="60" value="${esc(o.name)}"></label>
+ <label>WhatsApp<input type="tel" name="phone" required value="${esc(o.phone.replace(/^62/,'0'))}"></label>
+ <label>Estimasi selesai<input type="date" name="due" value="${esc(o.due)}"></label>
+ <label>Jadwal ambil atau antar<input type="date" name="pickup" value="${esc(o.pickup)}"></label>
+ <label>Alamat (kosongkan jika diambil di gerai)<input name="address" maxlength="200" value="${esc(o.address)}"></label>
+ <button class="primary">Simpan perubahan</button><p role="alert"></p>
+ ${o.paid?'<button type="button" class="danger">Koreksi pelunasan</button>':'<details><summary>Batalkan pesanan</summary><label>Alasan pembatalan<input name="reason" maxlength="180"></label><p>Nota diarsipkan dan tautan pelacakan dinonaktifkan.</p><button type="button" class="danger">Konfirmasi pembatalan</button></details>'}`)
+ const el=form.elements,error=form.querySelector('[role=alert]')
+ async function commit(changes,action){
+  try{await save(o.id,changes,o,action);if(form.isConnected)sheet.close()}
+  catch(e){error.textContent=e.message}
+ }
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const name=el.customer.value.trim(),phone=normalizePhone(el.phone.value),address=el.address.value.trim()
+  if(!name||!/^628\d{8,11}$/.test(phone)){error.textContent='Periksa nama dan nomor WhatsApp.';return}
+  if(o.delivery==='diantar'&&!o.address&&!address){error.textContent='Lengkapi alamat untuk pesanan antar.';return}
+  const changes={name,phone,address,delivery:address?'diantar':'diambil',due:el.due.value,pickup:el.pickup.value}
+  const labels={name:'nama',phone:'WhatsApp',address:'alamat',delivery:'penyerahan',due:'estimasi',pickup:'jadwal'}
+  const changed=Object.keys(changes).filter(k=>changes[k]!== (o[k]||''))
+  if(!changed.length){sheet.close();return}
+  commit(changes,'Diedit: '+changed.map(k=>labels[k]).join(', '))
+ }
+ form.querySelector('.danger').onclick=()=>{
+  if(o.paid){sheet.addEventListener('close',()=>changePayment(o),{once:true});sheet.close();return}
+  const reason=el.reason.value.trim()
+  if(!reason){error.textContent='Masukkan alasan pembatalan.';el.reason.focus();return}
+  commit({reason,cancelledAt:Date.now()},'Dibatalkan: '+reason)
+ }
 }
 const statusURL=id=>siteURL+'cek.html#'+id
 const linesOf=o=>o.lines?.length?o.lines:[{service:o.service,weight:o.weight,rate:o.rate,subtotal:o.total}]
 const serviceList=o=>linesOf(o).map(l=>services[l.service]?.name||'—').join(', ')
-function receipt(o){
- return linesOf(o).map(l=>{
-  const s=services[l.service]
-  return `Layanan: ${s.name}\nJumlah: ${l.weight} ${s.unit}${l.rate?' × '+money(l.rate):''} = ${money(l.subtotal)}`
- }).join('\n')
+function serviceRows(lines){
+ const rows=lines.map(line=>{
+  const s=services[line.service]
+  if(!s)return '<div>Layanan tidak tersedia</div>'
+  const item=items[s.item].name
+  const treatment=s.treatment.toLowerCase()===`cuci ${item.toLowerCase()}`?'':` · ${s.treatment}`
+  const quantity=`${String(line.weight??'').replace('.',',')} ${s.unit}`
+  const rate=line.rate?' × '+money(line.rate):''
+  const amount=lines.length>1&&line.subtotal!=null?`<b>${money(line.subtotal)}</b>`:''
+  return `<div class="serviceRow"><span>${esc(item+treatment)}</span><div>${esc(quantity+rate)}${amount}</div></div>`
+ })
+ return rows.slice(0,2).join('')+(rows.length>2?`<details><summary>${rows.length-2} layanan lainnya</summary>${rows.slice(2).join('')}</details>`:'')
 }
 function notaText(o){
  return `Halo ${o.name}, cek pesanan Bilas Laundry di sini:\n${statusURL(o.id)}\nTerima kasih.`
 }
 function readyText(o){
- return `Halo ${o.name}, cucianmu di Bilas Laundry sudah siap diambil.\nCek status: ${statusURL(o.id)}\nTerima kasih.`
+ return `Halo ${o.name}, cucianmu di Bilas Laundry sudah siap ${o.delivery==='diantar'?'diantar':'diambil'}.\nCek status: ${statusURL(o.id)}\nTerima kasih.`
 }
 add.onsubmit=async e=>{
- e.preventDefault();const phone=fields.phone.value.replace(/[ +()-]/g,'').replace(/^0/,'62')
+ e.preventDefault();if(!activeCode||pending.has(activeCode))return
+ const phone=normalizePhone(fields.phone.value)
  if(!/^628\d{8,11}$/.test(phone)){alertBox.textContent='Periksa nomor WhatsApp Indonesia.';return}
  const {lines,total,due}=updateSummary(),pickup=fields.pickup.value||''
  if(lines.some(l=>!Number.isSafeInteger(l.subtotal)||l.subtotal<=0)){alertBox.textContent='Periksa jumlah dan tarif tiap cucian.';return}
- if(pickup&&pickup<todayISO()){alertBox.textContent='Rencana diambil tidak boleh sebelum hari ini.';return}
+ if(pickup&&pickup<todayISO()){alertBox.textContent='Jadwal tidak boleh sebelum hari ini.';return}
+ const address=fields.address.value.trim()
+ if(fields.delivery.value==='diantar'&&!address){alertBox.textContent='Isi alamat pengantaran.';fields.address.focus();return}
  const id=activeCode,button=$('#add .primary');button.disabled=true;alertBox.textContent='Menyimpan ke Firebase…'
   const paid=fields.initialPaid.value==='true'
   const data={name:fields.customer.value.trim(),phone,service:lines[0].service,lines,total,step:0,due,pickup,delivery:fields.delivery.value,paid,paidAt:paid?Date.now():0,created:Date.now(),v:2}
  try{
-  await save(id,data)
+  if(data.delivery==='diantar')data.address=address
+  data.paymentMethod=paid?fields.method.value:''
+  await save(id,data,null,paid?'Dibuat dan lunas · '+data.paymentMethod:'Pesanan dibuat')
+  if(activeCode!==id)return
+  pageIndex=0
   const o={...data,id};$('#search').value='';filter.value='all';itemFilter.value='';activeCode='';navigate('queue');draw();window.scrollTo(0,0);openSlip(id,o,notaText(o))
- }catch{alertBox.textContent='Gagal menyimpan. Periksa aturan Firestore.'}
+ }catch(error){alertBox.textContent=error.message}
  finally{button.disabled=false}
 }
-$('#search').oninput=renderList
+$('#resetList').onclick=()=>showOrders('all',true)
+$('#search').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(renderList,90)}
+function changePage(delta){pageIndex+=delta;renderList();$('#orders').scrollIntoView()}
+$('#prevPage').onclick=()=>changePage(-1)
+$('#nextPage').onclick=()=>changePage(1)
 filter.onchange=renderList
 itemFilter.onchange=draw
 function drawReport(){
@@ -253,9 +384,20 @@ function overview(){
 }
 const paymentTime=o=>Number(o.paidAt)||Number(o.updated)||0
 let summaryDay
+function deadline(o,stage){
+ if(stage==='done')return ''
+ if(stage==='ready')return o.pickup||''
+ return o.pickup&&(!o.due||o.pickup<o.due)?o.pickup:o.due||''
+}
 function matchesOrder(key,o,step,stage){
  switch(key){
+  case 'late':{const day=deadline(o,stage);return !!day&&day<summaryDay}
+  case 'today':return deadline(o,stage)===summaryDay
+  case 'courier':return stage==='ready'&&o.delivery==='diantar'
+  case 'counter':return stage==='ready'&&o.delivery!=='diantar'
+  case 'delivery':return stage!=='done'&&o.delivery==='diantar'
   case 'all':return true
+  case 'cancelled':return !!o.cancelledAt
   case 'active':return stage!=='done'
   case 'waiting':return step===0
   case 'unpaid':return !o.paid
@@ -271,24 +413,25 @@ function draw(){
  summaryDay=todayISO()
  const paidOrders=orders.filter(o=>o.paid),paid=paidOrders.reduce((sum,o)=>sum+(Number(o.total)||0),0)
  const states=new Map(orders.map(o=>[o.id,stageState(o)]))
- const totals={active:0,waiting:0,ready:0,unpaid:0,completedToday:0,paidToday:0}
+ const totals={active:0,late:0,today:0,courier:0,counter:0,unpaid:0}
  for(const o of orders){
   const state=states.get(o.id),stage=stageName(state)
-  for(const key in totals)if(matchesOrder(key,o,state.step,stage))totals[key]+=key==='paidToday'?(Number(o.total)||0):1
+  for(const key in totals)if(matchesOrder(key,o,state.step,stage))totals[key]++
  }
- const {active,ready:readyCount}=totals
+ const {active}=totals,readyCount=totals.counter+totals.courier
  for(const button of quickStats.children){
   const key=button.dataset.quick
-  button.lastElementChild.textContent=key==='paidToday'?money(totals[key]):totals[key]
+  button.lastElementChild.textContent=totals[key]
+  button.classList.toggle('urgent',key==='late'&&totals.late>0)
  }
  badge.hidden=!active;badge.textContent=active>99?'99+':active
  badge.title=`${active} pesanan aktif`
- const metrics=[['process','Diproses',active-readyCount],['ready','Siap diambil',readyCount],['unpaid','Belum lunas',orders.length-paidOrders.length],['paid','Total lunas',money(paid)]]
+ const metrics=[['process','Diproses',active-readyCount],['ready','Siap diserahkan',readyCount],['unpaid','Belum lunas',totals.unpaid],['paid','Total lunas',money(paid)]]
  $('#count').innerHTML=metrics.map(([key,label,value],i)=>`<button data-filter="${key}" aria-pressed="${filter.value===key}"><small>${label}</small><strong>${value}</strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${metricIcons[i]}"/></svg></button>`).join('')
  $('#count').onclick=e=>{
   const key=e.target.closest('button')?.dataset.filter
   if(!key)return
-  showOrders(key);$('[data-view=queue]').focus({preventScroll:true})
+  showOrders(key,true);$('[data-view=queue]').focus({preventScroll:true})
  }
  drawReport();overview();renderList()
 }
@@ -296,53 +439,82 @@ function renderList(){
  syncFilter();syncItem()
  for(const button of document.querySelectorAll('#quickStats button,#count button'))button.setAttribute('aria-pressed',String((button.dataset.quick||button.dataset.filter)===filter.value))
  const list=$('#orders'),q=$('#search').value.trim().toLowerCase()
- const expanded=new Set([...list.querySelectorAll('article:has(details[open])')].map(row=>row.dataset.order))
- list.replaceChildren()
- for(const o of orders){
-  if(!`${o.name} ${o.id} ${o.phone} ${o.phone.replace(/^62/,'0')}`.toLowerCase().includes(q))continue
+ const query=JSON.stringify([q,itemFilter.value,filter.value])
+ if(query!==lastQuery){pageIndex=0;lastQuery=query}
+ $('#resetList').hidden=!q&&!itemFilter.value&&filter.value==='all'
+ const digits=/^[+\d().\s-]+$/.test(q)?normalizePhone(q):''
+ const previous=new Map([...list.querySelectorAll('article')].map(row=>[row.dataset.order,row]))
+ const results=[]
+ const source=filter.value==='cancelled'?cancelled:orders
+ for(const o of source){
+  if(q&&!`${o.name} ${o.id} ${o.phone}`.toLowerCase().includes(q)&&!(digits&&normalizePhone(o.phone).includes(digits)))continue
   const lines=linesOf(o),svc=services[o.service];if(!svc||(itemFilter.value!==''&&!lines.some(l=>services[l.service]?.item===+itemFilter.value)))continue
   const status=stageState(o),{flow,step:state}=status,stage=stageName(status)
   if(!matchesOrder(filter.value,o,state,stage))continue
+  results.push(o)
+ }
+ const pages=Math.max(1,Math.ceil(results.length/25))
+ pageIndex=Math.max(0,Math.min(pages-1,pageIndex))
+ $('#pages').hidden=pages===1;$('#pages span').textContent=`${pageIndex+1} / ${pages}`
+ $('#prevPage').disabled=!pageIndex;$('#nextPage').disabled=pageIndex===pages-1
+ const fragment=document.createDocumentFragment()
+ for(const o of results.slice(pageIndex*25,pageIndex*25+25)){
+  const old=previous.get(o.id),key=summaryDay+JSON.stringify(o)
+  if(old?.orderKey===key&&!old.querySelector('button:disabled,select:disabled')){fragment.append(old);continue}
+  const lines=linesOf(o),status=stageState(o),{flow,step:state}=status,stage=stageName(status)
   const card=document.createElement('article')
+  card.orderKey=key
   card.dataset.order=o.id
   const date=v=>new Date(v+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:v.slice(0,4)===todayISO().slice(0,4)?undefined:'numeric'})
-  const dates=[o.due&&stage==='process'?'Estimasi '+date(o.due):'',o.pickup&&stage!=='done'?'Jadwal ambil '+date(o.pickup):''].filter(Boolean)
-  card.innerHTML=`<div class="customer"><div><h3>${esc(o.name)}</h3><small>${esc(o.phone)}</small><a aria-label="Lihat status ${esc(o.id)}">${esc(o.id)} ↗</a></div></div>
-   <div class="detail">${lines.length>1?`<details><summary>${lines.length} layanan</summary><p>${esc(receipt(o))}</p></details>`:`${svc.name} · ${esc(lines[0].weight)} ${svc.unit}`}<small>${dates.join(' · ')}</small></div>
+  const deliver=o.delivery==='diantar',day=deadline(o,stage)
+  const handover=stage==='ready'?(deliver?'Siap antar':'Siap diambil'):deliver?'Antar':o.pickup?'Ambil':''
+  const dates=[o.due&&stage==='process'?'Estimasi '+date(o.due):'',stage!=='done'&&handover?handover+(o.pickup?' '+date(o.pickup):''):''].filter(Boolean)
+  if(day&&day<=summaryDay){card.dataset.urgency=day<summaryDay?'late':'today';dates.unshift(day<summaryDay?'Terlambat':'Hari ini')}
+  const phone=o.phone.replace(/^\+?62/,'0')
+  card.innerHTML=`<div class="customer"><div><h3>${esc(o.name)}</h3><a class="tracking" aria-label="Lihat status ${esc(o.id)}">${esc(o.id)} ↗</a><div class="phoneRow"><span>${esc(phone)}</span><a class="contact" aria-label="WhatsApp ${esc(o.name)}">WhatsApp</a></div></div></div>
+   <div class="detail">${serviceRows(lines)}<small>${esc(dates.join(' · '))}</small>${deliver&&stage!=='done'?`<div class="destination">${esc(o.address||'Konfirmasi alamat via WhatsApp')}</div>`:''}</div>
    <div class="stageControl"><select data-step="${state}" data-stage="${stage}" aria-label="Status ${esc(o.name)}"></select><div class="trace" aria-hidden="true">${flow.map((_,i)=>`<i class="${i<=state?'filled':''}"></i>`).join('')}</div></div>
-   <div class="bill" data-paid="${!!o.paid}"><strong>${money(o.total)}</strong><small>${o.paid?'Lunas':'Belum lunas'}</small></div>
+   <div class="bill" data-paid="${!!o.paid}"><strong>${money(o.total)}</strong><small>${o.paid?'Lunas'+(o.paymentMethod?' · '+esc(o.paymentMethod):''):'Belum lunas'}</small></div>
    <div class="orderActions" role="group" aria-label="Tindakan untuk ${esc(o.name)}"><button class="receiptLink" aria-label="Lihat struk PNG">Struk</button><div class="tools"><a target="_blank" rel="noopener"></a></div></div>`
-  if(expanded.has(o.id))card.querySelector('details')?.setAttribute('open','')
-  const [view,send]=card.querySelectorAll('a');view.href='cek.html#'+o.id;view.title='Buka halaman status pelanggan'
+  if(old?.querySelector('details[open]'))card.querySelector('details')?.setAttribute('open','')
+  const contact=card.querySelector('.contact'),view=card.querySelector('.tracking'),send=card.querySelector('.tools a')
+  contact.href=wa(o.phone,`Halo ${o.name}, saya dari Bilas Laundry. Mengenai pesanan ${o.id}, `)
+  view.href='cek.html#'+o.id;view.title='Buka halaman status pelanggan'
+  const manage=document.createElement('button');manage.className='manage';manage.textContent='Kelola';manage.onclick=()=>manageOrder(o)
+  if(o.cancelledAt){
+   view.removeAttribute('href');view.textContent=o.id;contact.remove();card.querySelector('.stageControl').textContent='Dibatalkan'
+   card.querySelector('.orderActions').replaceChildren(manage);card.querySelector('.bill small').textContent='Dibatalkan'
+   card.querySelector('.detail small').textContent=o.reason;card.querySelector('.destination')?.remove();fragment.append(card);continue
+  }
+  if(!o.paid)card.querySelector('.phoneRow').append(manage)
   const isReady=state===flow.length-2,msg=isReady?readyText(o):notaText(o),sendURL=wa(o.phone,msg)
   card.querySelector('.receiptLink').onclick=()=>openSlip(o.id,null,msg)
   card.querySelector('.receiptLink').insertAdjacentHTML('afterbegin',actionIcon('M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 8h6M9 12h5'))
   send.innerHTML=actionIcon('M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5A9 9 0 1 1 21 11.5ZM8 10h8M8 14h5')+(isReady?'Kabari':'Kirim nota')
-  send.title=isReady?'Kabari siap diambil + struk via WhatsApp':'Kirim nota + struk via WhatsApp'
+  send.title=isReady?`Kabari siap ${deliver?'diantar':'diambil'} + struk via WhatsApp`:'Kirim nota + struk via WhatsApp'
   send.setAttribute('aria-label',send.title)
   send.href=sendURL;send.onclick=e=>shareOrderSlip(e,o,msg,sendURL,send)
-  const pay=document.createElement('button');pay.type='button';pay.textContent=o.paid?'Koreksi lunas':'Tandai lunas';card.querySelector('.tools').append(pay)
-  pay.className=o.paid?'correct':'settle'
-  pay.insertAdjacentHTML('afterbegin',actionIcon(o.paid?'M4 5v6h6M4 11a8 8 0 1 1 2 7':'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6'))
-  pay.onclick=async()=>{
-   if(!await askPayment(o)||!card.isConnected)return
-   pay.disabled=true;const {db,f}=await session
-   try{await f.updateDoc(f.doc(db,'orders',o.id),{paid:!o.paid,paidAt:o.paid?0:Date.now(),updated:Date.now()})}catch{pay.disabled=false;note.textContent='Pembayaran gagal disimpan.'}
+  if(o.paid)card.querySelector('.tools').append(manage)
+  else{
+   const pay=document.createElement('button');pay.className='settle';pay.textContent='Tandai lunas'
+   pay.insertAdjacentHTML('afterbegin',actionIcon('M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6'))
+   pay.onclick=()=>changePayment(o);card.querySelector('.tools').append(pay)
   }
   const select=card.querySelector('select');flow.forEach((x,i)=>select.add(new Option(x,i)));select.value=String(state)
   select.onchange=async()=>{
    select.disabled=true;note.textContent='Menyimpan status…'
    const step=+select.value,completedAt=step===flow.length-1?Date.now():0
    const payment=o.paid&&!o.paidAt?{paidAt:paymentTime(o)}:{}
-   try{await save(o.id,{service:o.service,step,completedAt,...payment,v:2,due:o.due||'',pickup:o.pickup||''},lines)}
-   catch{note.textContent='Status gagal disimpan.';draw()}
+   try{await save(o.id,{step,completedAt,...payment,v:2},o,`${flow[state]} → ${flow[step]}`)}
+   catch(error){note.textContent=error.message;draw()}
   }
   picker(select,select.getAttribute('aria-label'))
   const control=card.querySelector('.pick')
   control.setAttribute('aria-description',`Tahap ${state+1} dari ${flow.length}`)
-  list.append(card)
+  fragment.append(card)
  }
- $('#resultCount').textContent=`${list.children.length} dari ${orders.length} pesanan`
+ list.replaceChildren(fragment)
+ $('#resultCount').textContent=`${results.length} dari ${source.length} pesanan`
  if(!list.children.length)list.textContent=q||itemFilter.value||filter.value!=='all'?'Tidak ada hasil.':'Belum ada pesanan. Pilih Buat Pesanan untuk mencatat cucian pertama.'
  else list.insertAdjacentHTML('afterbegin','<div class="columns"><div>Pelanggan / Nota</div><div>Layanan</div><div>Status</div><div>Pembayaran</div><div>Tindakan</div></div>')
 }

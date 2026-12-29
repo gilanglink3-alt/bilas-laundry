@@ -123,7 +123,7 @@ if(form){
     out.innerHTML=`<div class="status-head"><div><small>Nota ${id}</small><h3>${names.join('<br>')}</h3></div></div>
     <p class="status-now">${steps[step]} <small>Tahap ${step+1} dari ${steps.length}</small></p>
     <ol class="progress">${steps.map((x,i)=>`<li ${i===step?'aria-current="step"':''} class="${i<step?'done':i===step?'now':''}">${x}</li>`).join('')}</ol>
-    ${step<last-1&&due?`<p>Estimasi selesai: <b>${due}</b></p>`:''}${step<last&&pickup?`<p>Rencana diambil: ${pickup}</p>`:''}${step===last-1?'<p class="status-ready">Cucian sudah siap diambil. Tunjukkan kode nota ini saat mengambil.</p>':''}${step===last?'<p class="status-ready">Cucian sudah diambil. Terima kasih sudah memakai Bilas.</p>':''}<small>${o.updated?'Diperbarui '+new Date(o.updated).toLocaleString('id-ID'):''}</small>`
+    ${step<last-1&&due?`<p>Estimasi selesai: <b>${due}</b></p>`:''}${step<last&&pickup?`<p>Jadwal ambil atau antar: ${pickup}</p>`:''}${step===last-1?'<p class="status-ready">Cucian sudah siap. Jika mengambil di gerai, tunjukkan kode nota ini. Untuk pesanan antar, tunggu kabar dari gerai.</p>':''}${step===last?'<p class="status-ready">Pesanan selesai. Terima kasih sudah memakai Bilas.</p>':''}<small>${o.updated?'Diperbarui '+new Date(o.updated).toLocaleString('id-ID'):''}</small>`
    },()=>{clearTimeout(timeout);failed()})
   }catch{clearTimeout(timeout);connection=null;failed()}
  }

@@ -3,7 +3,7 @@
 #add{display:block}
 .createGrid{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:16px;align-items:start}
 .panel{padding:20px 22px;border:1px solid var(--line);border-radius:14px;background:#fff}
-.customerPanel{position:sticky;top:18px}
+.customerPanel{position:sticky;top:88px}
 .panelHead{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
 .panelHead .num{margin:0;color:var(--blue);font:600 11px Inter,Arial,sans-serif;letter-spacing:.1em}
 .panelHead h2{margin:0;color:var(--ink);font:600 19px/1.2 Figtree,Arial,sans-serif;letter-spacing:-.03em}
@@ -60,3 +60,28 @@
 #add :is(input,button.pick),#add #sum{font-size:16px}
 #add label,#add #codeInfo,#basket .lineName,#basket .lineTotal small,#add .summaryBox>small{font-size:14px}
 #basket .remove{min-height:44px;font-size:15px}
+.staff .segments{display:flex;gap:4px;min-width:0;margin:12px 0;padding:0;border:0}
+.staff .segments legend{margin-bottom:6px;font-size:14px;font-weight:600}
+.staff :is(#add,#options) .segments label{position:relative;display:flex;align-items:center;justify-content:center;flex:1;min-height:46px;margin:0;padding:4px;border:1px solid var(--line-strong);border-radius:9px;color:var(--ink);font-size:14px;cursor:pointer}
+.staff :is(#add,#options) .segments input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.staff :is(#add,#options) .segments label:has(:checked){background:#e4efff;border-color:var(--blue);color:var(--deep);font-weight:600}
+.segments label:focus-within{outline:2px solid var(--blue);outline-offset:1px}
+#returning button,#pages button,#resetList,#orders button.manage{background:var(--tray);color:var(--deep);font-size:14px;padding:6px 10px;min-height:44px;border-radius:8px}
+#returning button{display:block;text-align:left;width:100%;margin-top:5px;white-space:normal}
+#pages{display:flex;align-items:center;justify-content:space-between;padding:10px;font-size:14px}
+#pages button:disabled{opacity:.55}
+#orders{scroll-margin-top:100px}
+#orders .phoneRow{gap:4px;justify-content:flex-start}
+#orders .phoneRow span{margin-right:auto}
+#orders .customer a.contact{padding-inline:8px;font-size:13px}
+#orders button.manage{background:white;color:var(--deep);padding-inline:6px}
+#orders .orderActions:has(.manage){grid-template-columns:1fr 1.2fr 1fr}
+#orders .customer .phoneRow{margin-top:0}
+#quickStats button:not([aria-pressed=true]):not(.urgent){border-color:var(--line)}
+#quickStats button{min-height:46px}
+#syncState:not([hidden]){display:block;background:#fff1d6;color:#703800;padding:8px;position:sticky;top:72px;z-index:5}
+#sheet .orderEditor{display:grid;gap:10px;text-align:left;overflow-y:auto;max-height:65dvh;padding:4px}
+#sheet .orderEditor :is(input,button){min-height:44px;width:100%;font-size:16px}
+#sheet .orderEditor .danger{color:#9b2e24;background:#fff5f3}
+#sheet .orderEditor p{margin:0;font-size:14px}
+body.staff [hidden]{display:none!important}

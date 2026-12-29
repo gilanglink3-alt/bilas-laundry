@@ -14,7 +14,8 @@ function paintSlip(o,qr,canvas=paper){
  const c=canvas.getContext('2d'),blue='#1257e3',ink='#0b1220',gray='#5a6475',white='#fff'
  const lines=linesOf(o),dates=[]
  if(o.due)dates.push(['Estimasi selesai',fmtDay(o.due)])
- if(o.pickup)dates.push(['Rencana diambil',fmtDay(o.pickup)])
+ if(o.delivery==='diantar')dates.push(['Pengantaran',o.pickup?fmtDay(o.pickup):'Ke alamat pelanggan'])
+ else if(o.pickup)dates.push(['Rencana diambil',fmtDay(o.pickup)])
  if(o.paid&&o.paidAt)dates.push(['Dibayar',new Date(o.paidAt).toLocaleDateString('id-ID',{dateStyle:'long'})])
  const bottom=459+lines.length*102+dates.length*48+(qr?qr.canvas.height+112:0)
  canvas.width=800;canvas.height=bottom+100
@@ -92,7 +93,7 @@ async function openSlip(id,fallback,message=''){
   const {flow,step}=stageState(o),ready=step===flow.length-2,text=message||notaText(o)
   sendSlip.hidden=false;sendSlip.href=wa(o.phone,text)
   sendSlip.textContent=ready?'Kabari customer':'Kirim ke customer'
-  sendSlip.title=ready?'Kabari siap diambil + unduh struk PNG':'Kirim nota + unduh struk PNG'
+  sendSlip.title=ready?`Kabari siap ${o.delivery==='diantar'?'diantar':'diambil'} + unduh struk PNG`:'Kirim nota + unduh struk PNG'
   sendSlip.onclick=e=>{e.preventDefault();const href=sendSlip.href;shareOrderSlip(null,o,text,href,sendSlip);window.open(href,'_blank','noopener');slip.close()}
  }catch{if(token===slipVersion)slipNote.textContent='Struk gagal dibuat. Periksa nominal atau pengaturan QRIS.'}
 }
