@@ -1,14 +1,14 @@
-const slip=$('#slip'),paper=$('#paper'),download=$('#download'),shareSlip=$('#shareSlip'),slipNote=$('#slipNote')
+const slip=$('#slip'),paper=$('#paper'),download=$('#download'),shareSlip=$('#shareSlip'),sendSlip=$('#sendSlip'),slipNote=$('#slipNote')
 let fileURL='',slipVersion=0
 const setupQR=document.createElement('button')
 setupQR.textContent='Pasang QRIS pembayaran';setupQR.hidden=true;slipNote.after(setupQR)
 setupQR.onclick=()=>{
- slip.close();dialog.close();navigate('settings')
+ slip.close();closeCreate();navigate('settings')
  $('#chooseQR').focus();$('#merchant').scrollIntoView({block:'center'})
 }
 $('#closeSlip').onclick=()=>slip.close()
 slip.onclose=()=>{
- slipVersion++;URL.revokeObjectURL(fileURL);download.removeAttribute('href');shareSlip.onclick=null;paper.width=1
+ slipVersion++;URL.revokeObjectURL(fileURL);download.removeAttribute('href');shareSlip.onclick=null;sendSlip.onclick=null;sendSlip.removeAttribute('href');sendSlip.hidden=true;paper.width=1
 }
 function paintSlip(o,qr,canvas=paper){
  const c=canvas.getContext('2d'),blue='#1257e3',ink='#0b1220',gray='#5a6475',white='#fff'
@@ -74,7 +74,7 @@ async function openSlip(id,fallback,message=''){
  const o=orders.find(item=>item.id===id)||fallback
  if(!o)return
  const token=++slipVersion
- setupQR.hidden=download.hidden=shareSlip.hidden=paper.hidden=true;slipNote.textContent='Menyiapkan struk…'
+ setupQR.hidden=download.hidden=shareSlip.hidden=sendSlip.hidden=paper.hidden=true;slipNote.textContent='Menyiapkan struk…'
  slip.showModal();slip.scrollTop=0
  try{
   const {qr,invalid}=await slipCode(o)
@@ -89,6 +89,11 @@ async function openSlip(id,fallback,message=''){
    shareSlip.hidden=false
    shareSlip.onclick=async()=>{try{await navigator.share({files:[file],...(message?{text:message}:{})})}catch(e){if(e.name!=='AbortError')slipNote.textContent='Unduh PNG lalu kirim dari galeri.'}}
   }
+  const {flow,step}=stageState(o),ready=step===flow.length-2,text=message||notaText(o)
+  sendSlip.hidden=false;sendSlip.href=wa(o.phone,text)
+  sendSlip.textContent=ready?'Kabari customer':'Kirim ke customer'
+  sendSlip.title=ready?'Kabari siap diambil + unduh struk PNG':'Kirim nota + unduh struk PNG'
+  sendSlip.onclick=e=>{e.preventDefault();const href=sendSlip.href;shareOrderSlip(null,o,text,href,sendSlip);window.open(href,'_blank','noopener');slip.close()}
  }catch{if(token===slipVersion)slipNote.textContent='Struk gagal dibuat. Periksa nominal atau pengaturan QRIS.'}
 }
 async function downloadOrderSlip(o,button){

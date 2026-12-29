@@ -114,16 +114,16 @@ if(form){
     if(v!==serial||snap.metadata.fromCache)return
     clearTimeout(timeout);const o=snap.data()
     if(!o){out.textContent='Nota belum ditemukan. Periksa kode atau tanyakan ke Bilas.';return}
-    if(!services[o.service]||!Number.isInteger(o.step)){failed();return}
-    const step=Math.max(0,Math.min(stages.length-1,o.step))
-    const fmt=d=>d?new Date(d+'T12:00').toLocaleDateString('id-ID',{dateStyle:'long'}):''
-    const due=fmt(o.due),pickup=fmt(o.pickup)
     const ids=Array.isArray(o.services)&&o.services.length?o.services:[o.service]
-    const names=ids.filter(i=>Number.isInteger(i)&&services[i]).map(i=>services[i].name)
+    if(!ids.length||!ids.every(i=>Number.isInteger(i)&&services[i])||!Number.isInteger(o.step)){failed();return}
+    const {flow:steps,step}=stageState({...o,services:ids})
+    const fmt=d=>d?new Date(d+'T12:00').toLocaleDateString('id-ID',{dateStyle:'long'}):''
+    const due=fmt(o.due),pickup=fmt(o.pickup),last=steps.length-1
+    const names=ids.map(i=>services[i].name)
     out.innerHTML=`<div class="status-head"><div><small>Nota ${id}</small><h3>${names.join('<br>')}</h3></div></div>
-    <p class="status-now">${stages[step]} <small>Tahap ${step+1} dari ${stages.length}</small></p>
-    <ol class="progress">${stages.map((x,i)=>`<li ${i===step?'aria-current="step"':''} class="${i<step?'done':i===step?'now':''}">${x}</li>`).join('')}</ol>
-    ${step<3&&due?`<p>Estimasi selesai: <b>${due}</b></p>`:''}${step<4&&pickup?`<p>Rencana diambil: ${pickup}</p>`:''}${step===3?'<p class="status-ready">Cucian sudah siap diambil. Tunjukkan kode nota ini saat mengambil.</p>':''}${step===4?'<p class="status-ready">Cucian sudah diambil. Terima kasih sudah memakai Bilas.</p>':''}<small>${o.updated?'Diperbarui '+new Date(o.updated).toLocaleString('id-ID'):''}</small>`
+    <p class="status-now">${steps[step]} <small>Tahap ${step+1} dari ${steps.length}</small></p>
+    <ol class="progress">${steps.map((x,i)=>`<li ${i===step?'aria-current="step"':''} class="${i<step?'done':i===step?'now':''}">${x}</li>`).join('')}</ol>
+    ${step<last-1&&due?`<p>Estimasi selesai: <b>${due}</b></p>`:''}${step<last&&pickup?`<p>Rencana diambil: ${pickup}</p>`:''}${step===last-1?'<p class="status-ready">Cucian sudah siap diambil. Tunjukkan kode nota ini saat mengambil.</p>':''}${step===last?'<p class="status-ready">Cucian sudah diambil. Terima kasih sudah memakai Bilas.</p>':''}<small>${o.updated?'Diperbarui '+new Date(o.updated).toLocaleString('id-ID'):''}</small>`
    },()=>{clearTimeout(timeout);failed()})
   }catch{clearTimeout(timeout);connection=null;failed()}
  }

@@ -27,7 +27,29 @@ const items=[
  {name:'Gorden',photo:'curtain',unit:'kg'},
  {name:'Karpet',photo:'rug',unit:'m²'}
 ]
-const stages=['Diterima','Dicuci','Disetrika','Siap diambil','Selesai']
+const flowIron=['Diterima','Dicuci','Dijemur','Dilipat','Disetrika','Dikemas','Selesai']
+const flowFold=['Diterima','Dicuci','Dijemur','Dilipat','Dikemas','Selesai']
+const flowIronOnly=['Diterima','Disetrika','Dikemas','Selesai']
+const flowWash=['Diterima','Dicuci','Dijemur','Dikemas','Selesai']
+function stagesFor(servicesArg){
+ const list=(Array.isArray(servicesArg)?servicesArg:[servicesArg]).map(i=>services[i]).filter(Boolean)
+ if(!list.length)return flowIron
+ const treatments=list.map(s=>s.treatment)
+ if(treatments.some(t=>/setrika/i.test(t)))return treatments.some(t=>/cuci/i.test(t))?flowIron:flowIronOnly
+ if(treatments.some(t=>/lipat/i.test(t)))return flowFold
+ return flowWash
+}
+function stageState(o={}){
+ const flow=stagesFor(o.lines?.length?o.lines.map(line=>line.service):o.services?.length?o.services:[o.service])
+ if(o.v===2){const step=Number.isInteger(o.step)?Math.max(0,Math.min(o.step,flow.length-1)):0;return{flow,step}}
+ const legacy=Number.isInteger(o.step)?Math.max(0,Math.min(o.step,4)):0
+ let step=0
+ if(legacy===1)step=1
+ else if(legacy===2)step=flow.includes('Disetrika')?flow.indexOf('Disetrika'):flow.includes('Dilipat')?flow.indexOf('Dilipat'):flow.includes('Dijemur')?flow.indexOf('Dijemur'):flow.length-2
+ else if(legacy===3)step=flow.length-2
+ else if(legacy===4)step=flow.length-1
+ return{flow,step}
+}
 const plans=[
  [
   {name:'Cuci + Lipat',info:'Dicuci, dikeringkan, lalu dilipat tanpa disetrika.'},

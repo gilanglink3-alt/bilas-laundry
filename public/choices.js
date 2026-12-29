@@ -23,7 +23,11 @@ function picker(input,title){
   trigger.textContent=input.selectedOptions[0]?.text||'Pilih layanan'
   trigger.setAttribute('aria-label',`${title}: ${trigger.textContent}`)
   trigger.disabled=input.disabled
-  if(input.dataset.step)trigger.dataset.step=input.value
+  if(input.dataset.step){
+   trigger.dataset.step=input.value
+   const last=input.options.length-1
+   trigger.dataset.stage=input.value===String(last)?'done':input.value===String(last-1)?'ready':'process'
+  }
  }
  trigger.onclick=()=>{
   panel(title,'choices',trigger)

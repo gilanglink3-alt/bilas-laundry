@@ -1,34 +1,65 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Bilas · Ruang staf</title><link rel="stylesheet" href="style.css"><link rel="icon" href="logo.svg"></head>
-<link rel="stylesheet" href="workspace.css">
-<body class="staff"><header><a class="logo" href="./"><img src="logo.svg" alt="">Bilas</a><a class="back" href="./">Kembali ke beranda</a><button hidden id="exit">Keluar</button></header>
-<main><div class="signin"><form id="login"><h1>Ruang <span>staf</span></h1><p>Masuk untuk mengelola pesanan dan pembayaran.</p><label>Email staf<input type="email" autocomplete="username" required placeholder="nama@contoh.com"></label><label>Kata sandi<input id="password" type="password" autocomplete="current-password" required></label><label class="reveal"><input type="checkbox" id="reveal"> Tampilkan kata sandi</label><button class="primary" type="submit">Masuk ke dasbor</button></form></div>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Bilas · Ruang staf</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="desk.css"><link rel="stylesheet" href="overview.css"><link rel="stylesheet" href="slip.css"><link rel="icon" href="logo.svg"></head>
+<body class="staff">
+<header><a class="logo" href="./"><img src="logo.svg" alt="">Bilas</a><a class="back" href="./">Kembali ke beranda</a><button hidden id="exit">Keluar</button></header>
+<main>
+<div class="signin"><form id="login"><h1>Ruang <span>staf</span></h1><p>Masuk untuk mengelola pesanan dan pembayaran.</p><label>Email staf<input type="email" autocomplete="username" required placeholder="nama@contoh.com"></label><label>Kata sandi<input id="password" type="password" autocomplete="current-password" required></label><label class="reveal"><input type="checkbox" id="reveal"> Tampilkan kata sandi</label><button class="primary" type="submit">Masuk ke dasbor</button></form></div>
 <p id="note" role="status"></p>
 <section hidden id="desk">
 <nav aria-label="Menu staf"><small>Ruang staf</small>
-<button data-view="queue" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-4-2-3 2-3-2-4 2zM9 8h6m-6 5h4"/></svg>Pesanan</button>
+<button data-view="queue" aria-current="page">Daftar Pesanan</button>
+<button id="new" aria-controls="createPage">Buat Pesanan</button>
 <button data-view="laporan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h17M9 15v-4m5 4V5m5 10V8"/></svg>Laporan</button>
 <button data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="6" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Tarif &amp; gerai</button></nav>
-<section id="laporan" hidden><h2>Laporan pembayaran</h2><div id="laporanIsi"></div></section>
-<section id="settings" hidden><h2>Tarif &amp; gerai</h2>
+
+<section id="laporan" hidden>
+<div class="pageHead"><h2>Dasbor <span>gerai</span></h2><small id="asOf"></small></div>
+<div id="count"></div>
+<button id="graphs" aria-expanded="false" aria-controls="insights">Lihat grafik</button>
+<div class="insights" id="insights"><section><div class="row"><h3>Uang masuk</h3><select id="range" aria-label="Periode grafik"><option value="7">7 hari terakhir</option><option value="14">14 hari terakhir</option></select></div><div id="trend"></div></section>
+<section><div class="row"><h3>Pembayaran</h3></div><div id="gauge"></div></section></div>
+<h3>Ringkasan pembayaran</h3><div id="laporanIsi"></div></section>
+
+<section id="settings" hidden><h2>Tarif &amp; <span>gerai.</span></h2>
 <section id="merchant"><h3>QRIS pada struk</h3><p>Unggah QRIS statis GoPay Merchant milik gerai. Tersimpan di browser ini saja. Cek pembayaran di GoPay sebelum menandai lunas.</p><p id="merchantName"></p>
 <input hidden id="uploadQR" type="file" accept="image/png,image/jpeg,image/webp"><button id="chooseQR">Pilih gambar QRIS</button> <button hidden id="forgetQR">Hapus QRIS</button><p id="qrMessage" role="status"></p><button class="primary" hidden id="activateQR">Gunakan untuk struk</button></section>
 <form id="store"><div class="pair"><label>Alamat publik<input name="address" maxlength="220"></label><label>Jam buka<input name="hours" maxlength="100"></label></div><label>Kategori layanan<select id="rateGroup"></select></label><div id="rates"></div><button class="primary">Simpan perubahan</button></form></section>
-<section id="queue"><div class="row"><div><h2>Ringkasan gerai</h2><small id="asOf"></small></div><button class="primary" id="new">+ Buat nota</button></div><div id="count"></div>
-<button id="graphs" aria-expanded="false" aria-controls="insights">Lihat grafik</button>
-<div class="insights" id="insights"><section><div class="row"><h3>Uang masuk</h3><select id="range" aria-label="Periode grafik"><option value="7">7 hari terakhir</option><option value="14">14 hari terakhir</option></select></div><div id="trend"></div></section>
-<section><div class="row"><h3>Pembayaran</h3><button id="seeReport">Laporan ↗</button></div><div id="gauge"></div></section></div>
-<div class="records"><h3>Daftar pesanan</h3>
-<div class="filters"><input type="search" aria-label="Cari pesanan" id="search" placeholder="Cari nama, WhatsApp, atau kode"><select id="itemFilter" aria-label="Kategori pesanan"><option value="">Semua kategori</option></select><select id="filter" aria-label="Filter pesanan"><option value="all">Semua pesanan</option><option value="process">Sedang diproses</option><option value="ready">Siap diambil</option><option value="done">Selesai</option><option value="unpaid">Belum lunas</option><option value="paid">Sudah lunas</option></select></div><div id="orders"></div></div></section></section></main>
-<dialog aria-labelledby="heading"><div class="row"><h2 id="heading">Nota baru</h2><button id="close">Tutup</button></div><form id="add">
-<div class="pair"><label>Nama pelanggan<input name="customer" maxlength="60" required pattern=".*\S.*"></label><label>WhatsApp<input type="tel" name="phone" required placeholder="08…"></label></div>
+
+<section id="queue">
+<h2 class="pageHead">Daftar <span>pesanan</span></h2>
+<div class="records">
+<div class="recordsHead">
+<div class="filters"><input type="search" aria-label="Cari pesanan" id="search" placeholder="Cari nama, WhatsApp, atau kode"><select id="itemFilter" aria-label="Kategori pesanan"><option value="">Semua kategori</option></select><select id="filter" aria-label="Filter pesanan"><option value="all">Semua pesanan</option><option value="process">Sedang diproses</option><option value="ready">Siap diambil</option><option value="done">Selesai</option><option value="unpaid">Belum lunas</option><option value="paid">Sudah lunas</option></select></div></div>
+<div id="orders"></div>
+</div>
+</section>
+</section>
+
+<section hidden id="createPage" aria-labelledby="createTitle">
+<div class="createWrap">
+<div class="createHead"><h1 id="createTitle">Buat <span>pesanan</span></h1><button class="closeCreate" id="close" type="button">Kembali</button></div>
+<form id="add">
+<div class="createGrid">
+<section class="panel customerPanel"><div class="panelHead"><span class="num">01</span><h2>Pelanggan</h2><p id="codeInfo"></p></div>
+<div class="pair"><label>Nama pelanggan<input name="customer" maxlength="60" required pattern=".*\S.*" placeholder="Contoh: Bu Sari"></label><label>WhatsApp<input type="tel" name="phone" required placeholder="08…"></label></div>
+</section>
+<section class="panel orderPanel"><div class="panelHead"><span class="num">02</span><h2>Cucian</h2></div>
 <div id="basket"><section class="line"><div class="row"><strong class="lineName"></strong><button class="remove" type="button">Hapus</button></div>
 <div class="pair"><label>Kategori<select name="category"></select></label><label>Layanan<select name="service"></select></label></div>
 <div class="pair"><label><span id="weightLabel">Berat (kg)</span><input name="weight" type="number" min="0.01" max="999" step="0.01" required></label><label><span id="rateLabel">Tarif (Rp/kg)</span><input type="number" min="1" max="9999999" name="rate" required></label></div>
-<div class="row"><small>Subtotal</small><strong class="subtotal"></strong></div></section></div>
+<div class="row lineTotal"><small>Subtotal</small><strong class="subtotal"></strong></div></section></div>
 <button id="more" type="button">+ Tambah cucian</button>
+<div class="panelHead pickupHead"><span class="num">03</span><h2>Pengambilan</h2></div>
 <label><span>Rencana diambil (opsional)</span><input type="date" name="pickup"></label>
-<p id="sum" role="status"></p><p id="codeInfo"></p><p role="alert"></p><button class="primary">Simpan nota</button></form>
-<div id="saved" hidden><p>Nota tersimpan.</p><p id="savedInfo"></p><button id="viewSlip" class="primary">Lihat struk gambar</button><a id="kirim" target="_blank" rel="noopener">Kirim nota + struk via WhatsApp ↗</a><button id="done">Tutup</button></div></dialog>
-<dialog id="slip" aria-labelledby="slipTitle"><div class="row"><h3 id="slipTitle">Struk pelanggan</h3><button id="closeSlip">Tutup</button></div><p id="slipNote" role="status"></p><canvas id="paper" aria-label="Pratinjau struk"></canvas><div class="slipButtons"><a id="download" hidden>Unduh PNG</a><button class="primary" id="shareSlip" hidden>Bagikan</button></div></dialog>
+</section>
+</div>
+<div class="createFoot"><div class="summaryBox"><small>Ringkasan nota</small><p id="sum" role="status"></p><p role="alert"></p></div><button class="primary" type="submit">Simpan &amp; buka struk</button></div>
+</form>
+</div>
+</section>
+</main>
+
+<dialog id="slip" aria-labelledby="slipTitle"><div class="row"><h3 id="slipTitle">Struk pelanggan</h3><button id="closeSlip">Tutup</button></div><p id="slipNote" role="status"></p><canvas id="paper" aria-label="Pratinjau struk"></canvas><div class="slipButtons"><a id="sendSlip" class="primary" target="_blank" rel="noopener" hidden>Kirim ke customer</a><a id="download" hidden>Unduh PNG</a><button id="shareSlip" hidden>Bagikan</button></div></dialog>
+
 <dialog id="sheet" aria-labelledby="sheetTitle"><div class="row"><h3 id="sheetTitle"></h3><button aria-label="Tutup pilihan" id="dismissSheet">×</button></div><div id="options"></div></dialog>
-<link rel="stylesheet" href="desk.css"><link rel="stylesheet" href="overview.css"><link rel="stylesheet" href="slip.css"><script src="config.js"></script><script src="choices.js"></script><script src="admin.js"></script><script src="qris.js"></script><script src="slip.js"></script></body></html>
+
+<script src="config.js"></script><script src="choices.js"></script><script src="admin.js"></script><script src="qris.js"></script><script src="slip.js"></script></body></html>

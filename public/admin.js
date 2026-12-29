@@ -1,4 +1,4 @@
-const login=$('#login'),note=$('#note'),desk=$('#desk'),exit=$('#exit'),dialog=$('dialog'),add=$('#add'),fields=add.elements
+const login=$('#login'),note=$('#note'),desk=$('#desk'),exit=$('#exit'),createPage=$('#createPage'),add=$('#add'),fields=add.elements
 const money=n=>'Rp'+Math.round(Number(n)||0).toLocaleString('id-ID')
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const pad=n=>String(n).padStart(2,'0')
@@ -11,7 +11,7 @@ const session=Promise.all([connect(),sdk('auth')]).then(async ([data,a])=>{
  await auth.authStateReady();return {...data,auth,a}
 })
 let orders=[],unsubscribe=()=>{},rates=[],days=[],activeCode=''
-const store=$('#store'),filter=$('#filter'),saved=$('#saved'),savedInfo=$('#savedInfo'),kirim=$('#kirim')
+const store=$('#store'),filter=$('#filter')
 const alertBox=add.querySelector('[role=alert]')
 const rateGroup=$('#rateGroup'),itemFilter=$('#itemFilter')
 const categories=items.map((it,i)=>i).sort((a,b)=>items[a].name.localeCompare(items[b].name,'id'))
@@ -20,7 +20,6 @@ for(const select of [fields.category,rateGroup,itemFilter]){
 }
 const tabs=desk.querySelectorAll('[data-view]')
 exit.before(desk.querySelector('nav'))
-$('#seeReport').onclick=()=>navigate('laporan')
 function navigate(view){
  for(const tab of tabs){
   const active=tab.dataset.view===view
@@ -87,12 +86,17 @@ function resetSuggestions(){
  Array.from($('#rates').children).forEach((row,i)=>row.querySelector('legend').textContent=services[i].treatment)
  showRates()
 }
+function closeCreate(){
+ if(!document.body.classList.contains('creating'))return
+ document.body.classList.remove('creating');createPage.hidden=true
+ if(location.hash==='#buat')history.replaceState(null,'',location.pathname+location.search)
+}
 function clearDesk(){
- $('#slip').close();$('#viewSlip').onclick=null
+ $('#slip').close()
  resetSuggestions()
  sheet.close();options.replaceChildren();$('#trend').replaceChildren();$('#gauge').replaceChildren()
- navigate('queue');itemFilter.value='';filter.value='all';savedInfo.textContent='';kirim.removeAttribute('href');kirim.onclick=null
- unsubscribe();orders=[];desk.hidden=true;exit.hidden=true;dialog.close();add.reset();saved.hidden=true;add.hidden=false;login.reset();login.hidden=false;$('#orders').replaceChildren();$('#search').value='';$('#count').textContent='';$('#laporanIsi').replaceChildren()
+ navigate('queue');itemFilter.value='';filter.value='all'
+ unsubscribe();orders=[];desk.hidden=true;exit.hidden=true;closeCreate();add.reset();login.reset();login.hidden=false;$('#orders').replaceChildren();$('#search').value='';$('#count').textContent='';$('#laporanIsi').replaceChildren()
 }
 session.then(({auth,a,db,f})=>a.onAuthStateChanged(auth,user=>{
  clearDesk();if(!user)return
@@ -149,17 +153,20 @@ function updateSummary(){
 }
 add.oninput=updateSummary
 function openNew(){
- add.reset();add.hidden=false;saved.hidden=true;alertBox.textContent=''
+ add.reset();alertBox.textContent=''
  activeCode=newCode();$('#codeInfo').textContent='Kode nota: '+activeCode
- fields.pickup.min=todayISO();syncDate();basket.replaceChildren();addLine(itemFilter.value||'0');dialog.showModal();dialog.scrollTop=0
+ fields.pickup.min=todayISO();syncDate();basket.replaceChildren();addLine(itemFilter.value||'0')
+ document.body.classList.add('creating');createPage.hidden=false
+ if(location.hash!=='#buat')history.pushState({buat:1},'','#buat')
+ window.scrollTo(0,0);fields.customer.focus()
 }
 $('#new').onclick=openNew
-$('#close').onclick=()=>dialog.close()
-$('#done').onclick=()=>dialog.close()
+$('#close').onclick=closeCreate
+addEventListener('popstate',()=>{if(location.hash!=='#buat')closeCreate()})
 async function save(id,data,lines=data.lines){
  const {f,db}=await session,b=f.writeBatch(db),updated=Date.now()
  b.set(f.doc(db,'orders',id),{...data,updated},{merge:true})
- const tracking={service:data.service,step:data.step,updated,due:data.due||'',pickup:data.pickup||''}
+ const tracking={service:data.service,step:data.step,updated,due:data.due||'',pickup:data.pickup||'',v:2}
  if(lines?.length>1)tracking.services=[...new Set(lines.map(l=>l.service))]
  b.set(f.doc(db,'tracking',id),tracking)
  await b.commit()
@@ -186,15 +193,10 @@ add.onsubmit=async e=>{
  if(lines.some(l=>!Number.isSafeInteger(l.subtotal)||l.subtotal<=0)){alertBox.textContent='Periksa jumlah dan tarif tiap cucian.';return}
  if(pickup&&pickup<todayISO()){alertBox.textContent='Rencana diambil tidak boleh sebelum hari ini.';return}
  const id=activeCode,button=$('#add .primary');button.disabled=true;alertBox.textContent='Menyimpan ke Firebase…'
- const data={name:fields.customer.value.trim(),phone,service:lines[0].service,lines,total,step:0,due,pickup,paid:false,paidAt:0,created:Date.now()}
+ const data={name:fields.customer.value.trim(),phone,service:lines[0].service,lines,total,step:0,due,pickup,paid:false,paidAt:0,created:Date.now(),v:2}
  try{
   await save(id,data)
-  $('#search').value='';filter.value='all';itemFilter.value='';draw()
-  savedInfo.textContent=`Kode nota: ${id}\n${receipt(data)}\nTotal: ${money(total)}\nEstimasi selesai: ${fmtDay(due)}`+(pickup?`\nRencana diambil: ${fmtDay(pickup)}`:'')
-  const o={...data,id},msg=notaText(o),sendURL=wa(phone,msg)
-  kirim.href=sendURL;kirim.onclick=e=>shareOrderSlip(e,o,msg,sendURL,kirim)
-  $('#viewSlip').onclick=()=>openSlip(id,o,msg)
-  add.hidden=true;saved.hidden=false
+  const o={...data,id};$('#search').value='';filter.value='all';itemFilter.value='';closeCreate();navigate('queue');draw();openSlip(id,o,notaText(o))
  }catch{alertBox.textContent='Gagal menyimpan. Periksa aturan Firestore.'}
  finally{button.disabled=false}
 }
@@ -242,26 +244,33 @@ function draw(){
  syncFilter();syncItem()
  const list=$('#orders'),q=$('#search').value.trim().toLowerCase();list.replaceChildren()
  const paidOrders=orders.filter(o=>o.paid),paid=paidOrders.reduce((sum,o)=>sum+(Number(o.total)||0),0)
- const active=orders.filter(o=>Number(o.step)>-1&&Number(o.step)<stages.length-1).length
- const metrics=[['process','Diproses',active-orders.filter(o=>o.step===3).length],['ready','Siap diambil',orders.filter(o=>o.step===3).length],['unpaid','Belum lunas',orders.length-paidOrders.length],['paid','Total lunas',money(paid)]]
+ const states=new Map(orders.map(o=>[o.id,stageState(o)]))
+ const readyCount=orders.filter(o=>{const s=states.get(o.id);return s.step===s.flow.length-2}).length
+ const active=orders.filter(o=>{const s=states.get(o.id);return s.step<s.flow.length-1}).length
+ const metrics=[['process','Diproses',active-readyCount],['ready','Siap diambil',readyCount],['unpaid','Belum lunas',orders.length-paidOrders.length],['paid','Total lunas',money(paid)]]
  $('#count').innerHTML=metrics.map(([key,label,value],i)=>`<button data-filter="${key}" aria-pressed="${filter.value===key}"><small>${label}</small><strong>${value}</strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${metricIcons[i]}"/></svg></button>`).join('')
- $('#count').onclick=e=>{const key=e.target.closest('button')?.dataset.filter;if(key){filter.value=filter.value===key?'all':key;draw()}}
+ $('#count').onclick=e=>{
+  const key=e.target.closest('button')?.dataset.filter
+  if(!key)return
+  $('#search').value='';itemFilter.value='';filter.value=key
+  navigate('queue');draw();$('[data-view=queue]').focus({preventScroll:true});window.scrollTo(0,0)
+ }
  drawReport();overview()
  for(const o of orders){
   if(!`${o.name} ${o.id} ${o.phone} ${o.phone.replace(/^62/,'0')}`.toLowerCase().includes(q))continue
   const lines=linesOf(o),svc=services[o.service];if(!svc||(itemFilter.value!==''&&!lines.some(l=>services[l.service]?.item===+itemFilter.value)))continue
-  const state=Math.max(0,Math.min(stages.length-1,Number(o.step)||0)),stage=state===stages.length-1?'done':state===stages.length-2?'ready':'process'
+  const {flow,step:state}=states.get(o.id),stage=state===flow.length-1?'done':state===flow.length-2?'ready':'process'
   if(filter.value==='unpaid'?o.paid:filter.value==='paid'?!o.paid:filter.value!=='all'&&filter.value!==stage)continue
   const card=document.createElement('article')
   const initials=o.name.trim().split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()
   const date=v=>new Date(v+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})
   card.innerHTML=`<div class="customer"><i aria-hidden="true">${esc(initials)}</i><div><h3>${esc(o.name)}</h3><small>${esc(o.phone)}</small><a aria-label="Lihat status ${esc(o.id)}">${esc(o.id)} ↗</a></div></div>
    <div class="detail">${lines.length>1?`<details><summary>${lines.length} layanan</summary><p>${esc(receipt(o))}</p></details>`:`${svc.name} · ${esc(lines[0].weight)} ${svc.unit}`}<small>${o.due?'Est. '+date(o.due):''}${o.pickup?'<br>Diambil '+date(o.pickup):''}</small></div>
-   <select data-step="${state}" aria-label="Status ${esc(o.name)}"></select>
+   <select data-step="${state}" data-stage="${stage}" aria-label="Status ${esc(o.name)}"></select>
    <div class="bill"><strong>${money(o.total)}</strong><small>${o.paid?'Lunas':'Belum lunas'}</small></div>
    <div class="orderActions" role="group" aria-label="Tindakan untuk ${esc(o.name)}"><button class="receiptLink" aria-label="Lihat struk PNG">Struk</button><div class="tools"><a target="_blank" rel="noopener"></a></div></div>`
-  const [view,send]=card.querySelectorAll('a');view.href='cek.html#'+o.id
-  const isReady=state===stages.length-2,msg=isReady?readyText(o):notaText(o),sendURL=wa(o.phone,msg)
+  const [view,send]=card.querySelectorAll('a');view.href='cek.html#'+o.id;view.textContent=o.id+' · Cek';view.title='Buka halaman status pelanggan'
+  const isReady=state===flow.length-2,msg=isReady?readyText(o):notaText(o),sendURL=wa(o.phone,msg)
   card.querySelector('.receiptLink').onclick=()=>openSlip(o.id,null,msg)
   send.textContent=isReady?'Kabari':'Kirim nota'
   send.title=isReady?'Kabari siap diambil + struk via WhatsApp':'Kirim nota + struk via WhatsApp'
@@ -274,10 +283,10 @@ function draw(){
    pay.disabled=true;const {db,f}=await session
    try{await f.updateDoc(f.doc(db,'orders',o.id),{paid:!o.paid,paidAt:o.paid?0:Date.now(),updated:Date.now()})}catch{pay.disabled=false;note.textContent='Pembayaran gagal disimpan.'}
   }
-  const select=card.querySelector('select');stages.forEach((x,i)=>select.add(new Option(x,i)));select.value=String(state)
-  select.onchange=async()=>{select.disabled=true;note.textContent='Menyimpan status…';try{await save(o.id,{service:o.service,step:+select.value,due:o.due||'',pickup:o.pickup||''},lines)}catch{note.textContent='Status gagal disimpan.';draw()}}
+  const select=card.querySelector('select');flow.forEach((x,i)=>select.add(new Option(x,i)));select.value=String(state)
+  select.onchange=async()=>{select.disabled=true;note.textContent='Menyimpan status…';try{await save(o.id,{service:o.service,step:+select.value,v:2,due:o.due||'',pickup:o.pickup||''},lines)}catch{note.textContent='Status gagal disimpan.';draw()}}
   picker(select,select.getAttribute('aria-label'));list.append(card)
  }
- if(!list.children.length)list.textContent=q||itemFilter.value||filter.value!=='all'?'Tidak ada hasil.':'Belum ada pesanan. Pilih Buat nota untuk mencatat cucian pertama.'
+ if(!list.children.length)list.textContent=q||itemFilter.value||filter.value!=='all'?'Tidak ada hasil.':'Belum ada pesanan. Pilih Buat Pesanan untuk mencatat cucian pertama.'
  else list.insertAdjacentHTML('afterbegin','<div class="columns"><div>Pelanggan / Nota</div><div>Layanan</div><div>Status</div><div>Pembayaran</div><div>Tindakan</div></div>')
 }
