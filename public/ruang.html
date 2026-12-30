@@ -1,5 +1,6 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Bilas · Ruang staf</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="desk.css"><link rel="stylesheet" href="overview.css"><link rel="stylesheet" href="slip.css"><link rel="icon" href="logo.svg"></head>
 <body class="staff">
+<link rel="stylesheet" href="kasir.css">
 <header><a class="logo" href="./"><img src="logo.svg" alt="">Bilas</a><a class="back" href="./">Kembali ke beranda</a><button hidden id="exit">Keluar</button></header>
 <main>
 <div class="signin"><form id="login"><h1>Ruang <span>staf</span></h1><p>Masuk untuk mengelola pesanan dan pembayaran.</p><label>Email staf<input type="email" autocomplete="username" required placeholder="nama@contoh.com"></label><label>Kata sandi<input id="password" type="password" autocomplete="current-password" required></label><label class="reveal"><input type="checkbox" id="reveal"> Tampilkan kata sandi</label><button class="primary" type="submit">Masuk ke dasbor</button></form></div>
@@ -13,26 +14,35 @@
 <button data-view="settings" aria-label="Tarif dan gerai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="6" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg><span>Tarif &amp; </span>Gerai</button></nav>
 
 <section id="laporan" hidden>
-<div class="pageHead"><h2>Dasbor <span>gerai</span></h2><small id="asOf"></small></div>
-<div id="count"></div>
+<div class="pageHead"><h2>Laporan</h2><small id="asOf"></small></div>
+<div id="reportTabs" role="group" aria-label="Jenis laporan"><button data-pane="sales" aria-pressed="true">Omzet</button><button data-pane="payments" aria-pressed="false">Pembayaran</button><button data-pane="charts" aria-pressed="false">Grafik</button><button data-pane="cash" aria-pressed="false">Cek tunai</button></div>
+<div id="sales" class="reportPane">
+<section id="profit" aria-label="Laporan omzet">
+ <div class="profitBar"><h3>Laporan omzet</h3><button type="button" class="primary" id="profitPdf">Unduh PDF</button></div>
+ <div class="profitFilters"><label>Tahun<select id="profitYear"></select></label><label>Bulan<select id="profitMonth"></select></label><label>Hari<select id="profitDay"></select></label></div>
+ <div id="profitResult" aria-live="polite"></div>
+</section>
+</div><div id="payments" class="reportPane" hidden><div id="cashNow"></div>
+<div id="payMix" class="payMix" aria-label="Komposisi pembayaran hari ini"></div>
+<h3 id="ledgerTitle">Pembayaran terbaru</h3><div id="laporanIsi"></div></div>
+<div id="cash" class="reportPane" hidden><section id="cashClose" class="cashClose" aria-label="Cek uang tunai"></section></div>
+<div id="charts" class="reportPane" hidden>
 <div class="insights" id="insights"><section><div class="row"><h3>Uang masuk</h3><select id="range" aria-label="Periode grafik"><option value="7">7 hari terakhir</option><option value="14">14 hari terakhir</option></select></div><div id="trend"></div></section>
 <section><div class="row"><h3>Pembayaran</h3></div><div id="gauge"></div></section></div>
-<h3>Ringkasan pembayaran</h3><div id="laporanIsi"></div></section>
+<h3>Status seluruh pesanan</h3><div id="count"></div>
+</div></section>
 
-<section id="settings" hidden><h2>Tarif &amp; <span>gerai.</span></h2>
+<section id="settings" hidden><h2>Pengaturan gerai</h2>
+<div id="sections"><button data-part="rates">Tarif</button><button data-part="profile">Profil</button><button data-part="qr">QRIS</button></div>
 <section id="merchant"><h3>QRIS pada struk</h3><p>Unggah QRIS statis GoPay Merchant milik gerai. Tersimpan di browser ini saja. Cek pembayaran di GoPay sebelum menandai lunas.</p><p id="merchantName"></p>
 <input hidden id="uploadQR" type="file" accept="image/png,image/jpeg,image/webp"><button id="chooseQR">Pilih gambar QRIS</button> <button hidden id="forgetQR">Hapus QRIS</button><p id="qrMessage" role="status"></p><button class="primary" hidden id="activateQR">Gunakan untuk struk</button></section>
-<form id="store"><div class="pair"><label>Alamat publik<input name="address" maxlength="220"></label><label>Jam buka<input name="hours" maxlength="100"></label></div><label>Kategori layanan<select id="rateGroup"></select></label><div id="rates"></div><button class="primary">Simpan perubahan</button></form></section>
+<form id="store"><div class="pair"><h3>Informasi untuk pelanggan</h3><label>Alamat gerai<input name="address" maxlength="220"></label><label>Jam buka<input name="hours" maxlength="100" placeholder="08.00 – 20.00"></label></div><label>Kategori layanan<select id="rateGroup"></select></label><div id="rates"></div><button class="primary">Simpan perubahan</button></form></section>
 
 <section id="queue">
-<div class="pageHead"><h2>Daftar <span>pesanan</span></h2><small id="resultCount" role="status"></small></div>
-<aside id="quickStats" aria-label="Filter cepat pesanan">
-<button data-quick="late">Terlambat<strong>0</strong></button>
-<button data-quick="today">Tenggat hari ini<strong>0</strong></button>
-<button data-quick="active">Aktif<strong>0</strong></button>
-<button data-quick="courier">Siap antar<strong>0</strong></button>
-<button data-quick="counter">Siap diambil<strong>0</strong></button>
-<button data-quick="unpaid">Belum lunas<strong>0</strong></button>
+<div class="pageHead"><h2>Pesanan</h2><small id="resultCount" role="status"></small></div>
+<aside class="workbench" aria-label="Statistik gerai">
+<div id="statModes" role="group" aria-label="Tampilan statistik"><button aria-pressed="true" data-mode="priority">Prioritas</button><button aria-pressed="false" data-mode="steps">Tahapan</button><button aria-pressed="false" data-mode="cash">Keuangan</button></div>
+<div id="quickStats" data-mode="priority"></div>
 </aside>
 <div class="records">
 <div class="recordsHead">
@@ -46,7 +56,7 @@
 
 <section hidden id="createPage" aria-labelledby="createTitle">
 <div class="createWrap">
-<div class="pageHead"><h1 id="createTitle">Buat <span>pesanan</span></h1></div>
+<div class="pageHead"><h1 id="createTitle">Pesanan baru</h1></div>
 <form id="add">
 <div class="createGrid">
 <section class="panel customerPanel"><div class="panelHead"><span class="num">01</span><h2>Pelanggan</h2><p id="codeInfo"></p></div>
@@ -59,15 +69,17 @@
 <div class="pair"><label><span id="weightLabel">Berat (kg)</span><input name="weight" type="number" min="0.01" max="999" step="0.01" required></label><label><span id="rateLabel">Tarif (Rp/kg)</span><input type="number" min="1" max="9999999" name="rate" required></label></div>
 <div class="row lineTotal"><small>Subtotal</small><strong class="subtotal"></strong></div></section></div>
 <button id="more" type="button">+ Tambah cucian</button>
-<div class="panelHead pickupHead"><span class="num">03</span><h2>Pengambilan &amp; Pembayaran</h2></div>
+</section><section class="panel checkoutPanel"><div class="panelHead pickupHead"><span class="num">03</span><h2>Checkout</h2></div>
 <fieldset class="segments"><legend>Penyerahan</legend><label><input type="radio" name="delivery" value="diambil" checked>Diambil</label><label><input type="radio" name="delivery" value="diantar">Diantar</label></fieldset>
 <fieldset class="segments"><legend>Pembayaran</legend><label><input type="radio" name="initialPaid" value="false" checked>Belum lunas</label><label><input type="radio" name="initialPaid" value="true">Lunas</label></fieldset>
-<fieldset class="segments" id="payKind" hidden><legend>Metode pembayaran</legend><label><input type="radio" name="method" value="Tunai" checked>Tunai</label><label><input type="radio" name="method" value="QRIS">QRIS</label><label><input type="radio" name="method" value="Transfer">Transfer</label></fieldset>
+<fieldset class="segments" id="payKind" hidden><legend>Metode pembayaran</legend><label><input type="radio" name="method" value="Tunai">Tunai</label><label><input type="radio" name="method" value="QRIS">QRIS</label><label><input type="radio" name="method" value="Transfer">Transfer</label></fieldset>
+<div id="checkoutCash" class="checkoutCash" hidden><label>Uang diterima<input name="received" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></label><div class="changeLine"><span>Kembalian</span><output id="checkoutChange">—</output></div><div id="checkoutQuick" class="quickCash" aria-label="Saran uang diterima"></div><p id="checkoutCashHint" class="cashHint" role="status"></p></div>
 <label id="addressField" hidden>Alamat pengantaran<input name="address" maxlength="200" placeholder="Jalan, nomor rumah, patokan" autocomplete="off"></label>
 <label><span id="handoverDate">Rencana diambil (opsional)</span><input type="date" name="pickup"></label>
+<div id="checkoutPreview" class="receiptPreview" aria-live="polite"></div>
 </section>
 </div>
-<div class="createFoot"><div class="summaryBox"><small>Ringkasan nota</small><p id="sum" role="status"></p><p role="alert"></p></div><button class="primary" type="submit">Simpan &amp; buka struk</button></div>
+<div class="createFoot"><div class="summaryBox"><p id="sum" role="status"></p><p role="alert"></p></div><button class="primary" type="submit">Simpan &amp; buka struk</button></div>
 </form>
 </div>
 </section>
@@ -77,4 +89,4 @@
 
 <dialog id="sheet" aria-labelledby="sheetTitle"><div class="row"><h3 id="sheetTitle"></h3><button aria-label="Tutup pilihan" id="dismissSheet">×</button></div><div id="options"></div></dialog>
 
-<script src="config.js"></script><script src="choices.js"></script><script src="admin.js"></script><script src="qris.js"></script><script src="slip.js"></script></body></html>
+<script src="config.js"></script><script src="choices.js"></script><script src="profit.js"></script><script src="admin.js"></script><script src="qris.js"></script><script src="slip.js"></script></body></html>

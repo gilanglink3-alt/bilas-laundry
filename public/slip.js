@@ -3,7 +3,7 @@ let fileURL='',slipVersion=0
 const setupQR=document.createElement('button')
 setupQR.textContent='Pasang QRIS pembayaran';setupQR.hidden=true;slipNote.after(setupQR)
 setupQR.onclick=()=>{
- slip.close();navigate('settings')
+ slip.close();navigate('settings');settingsPart('qr')
  $('#chooseQR').focus();$('#merchant').scrollIntoView({block:'center'})
 }
 $('#closeSlip').onclick=()=>slip.close()

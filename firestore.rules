@@ -4,6 +4,7 @@ service cloud.firestore {
   function admin() { return request.auth != null && request.auth.uid == 'GANTI_UID_ADMIN'; }
   match /orders/{id} { allow read, write: if admin(); }
   match /store/public { allow get: if true; allow write: if admin(); }
+  match /store/private { allow read, write: if admin(); }
   match /tracking/{id} {
    allow get: if id.matches('^[A-HJ-NP-Z2-9]{8}$');
    allow create, update: if admin() && id.matches('^[A-HJ-NP-Z2-9]{8}$')
