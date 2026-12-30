@@ -119,10 +119,19 @@ if(form){
     const {flow:steps,step}=stageState({...o,services:ids})
     const fmt=d=>d?new Date(d+'T12:00').toLocaleDateString('id-ID',{dateStyle:'long'}):''
     const due=fmt(o.due),pickup=fmt(o.pickup),last=steps.length-1
-    const names=ids.map(i=>services[i].name)
-    out.innerHTML=`<div class="status-head"><div><small>Nota ${id}</small><h3>${names.join('<br>')}</h3></div></div>
+    const total=Number.isSafeInteger(o.total)&&o.total>=0?rupiah(o.total):''
+    const payment=typeof o.paid==='boolean'?`
+     <div class="bill-summary"><span>${o.paid?'Lunas':'Belum lunas'}</span><strong>${total}</strong></div>
+     ${o.paid?'':'<p>Bayar dengan tunai, QRIS, atau transfer bank.</p>'}`:
+     `<p>Untuk cek pembayaran, <a href="${wa(businessWA,'Halo Bilas, berapa total dan bagaimana status pembayaran nota '+id+'?')}">hubungi Bilas</a>.</p>`
+    out.innerHTML=`<div class="status-head">Nota <b>${id}</b></div>
     <p class="status-now">${steps[step]} <small>Tahap ${step+1} dari ${steps.length}</small></p>
-    <ol class="progress">${steps.map((x,i)=>`<li ${i===step?'aria-current="step"':''} class="${i<step?'done':i===step?'now':''}">${x}</li>`).join('')}</ol>
+    <progress value="${step+1}" max="${steps.length}" aria-label="Progres cucian"></progress>
+    <div class="bill-payment">${payment}</div>
+    <h3>Rincian cucian</h3><ul class="wash-list">${ids.map(i=>{
+     const s=services[i];return `<li><b>${items[s.item].name}</b><span>${s.treatment}</span></li>`
+    }).join('')}</ul>
+    <details><summary>Semua tahap</summary><ol class="progress">${steps.map((x,i)=>`<li ${i===step?'aria-current="step"':''} class="${i<step?'done':i===step?'now':''}">${x}</li>`).join('')}</ol></details>
     ${step<last-1&&due?`<p>Estimasi selesai: <b>${due}</b></p>`:''}${step<last&&pickup?`<p>Jadwal ambil atau antar: ${pickup}</p>`:''}${step===last-1?'<p class="status-ready">Cucian sudah siap. Jika mengambil di gerai, tunjukkan kode nota ini. Untuk pesanan antar, tunggu kabar dari gerai.</p>':''}${step===last?'<p class="status-ready">Pesanan selesai. Terima kasih sudah memakai Bilas.</p>':''}<small>${o.updated?'Diperbarui '+new Date(o.updated).toLocaleString('id-ID'):''}</small>`
    },()=>{clearTimeout(timeout);failed()})
   }catch{clearTimeout(timeout);connection=null;failed()}

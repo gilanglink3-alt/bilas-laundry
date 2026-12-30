@@ -115,6 +115,7 @@ async function loadProfile(){
  try{
   const data=(await f.getDoc(f.doc(db,'store','public'))).data()||{}
   try{closings=(await f.getDoc(f.doc(db,'store','private'))).data()?.closings||{}}catch{closings={}}
+  drawReport()
   rates=services.map((s,i)=>Number(data.rates?.[i])||0)
   days=services.map((s,i)=>Number(data.days?.[i])||s.days)
   for(const key of ['address','hours'])store.elements[key].value=store.elements[key].defaultValue=data[key]||''
@@ -292,7 +293,7 @@ async function save(id,data,previous=null,action='Pesanan dibuat'){
  pending.add(id);syncIndicator()
  try{
   const {f,db,auth}=await session,ref=f.doc(db,'orders',id),tracking=f.doc(db,'tracking',id)
-  await f.runTransaction(db,async tx=>{
+  const write=withPayment=>f.runTransaction(db,async tx=>{
    const old=(await tx.get(ref)).data()
    if(!previous&&old)throw Error('Kode nota sudah dipakai. Cek daftar sebelum membuat nota baru.')
    if(previous&&(!old||old.cancelledAt||old.updated!==previous.updated||old.revision!==previous.revision))throw Error('Pesanan sudah berubah. Buka ulang dari daftar.')
@@ -301,12 +302,18 @@ async function save(id,data,previous=null,action='Pesanan dibuat'){
    const next={...old,...data,updated,revision,history:[...(old?.history||[]),event]}
    tx.set(ref,next)
    if(next.cancelledAt){tx.delete(tracking);return}
-   if(previous&&data.step===undefined&&data.due===undefined&&data.pickup===undefined)return
    const status={service:next.service,step:next.step,updated,due:next.due||'',pickup:next.pickup||''}
+   if(withPayment&&typeof next.paid==='boolean'&&Number.isSafeInteger(next.total)&&next.total>=0){
+    status.paid=next.paid;status.total=next.total
+   }
    if(next.v===2)status.v=2
    if(next.lines?.length>1)status.services=[...new Set(next.lines.map(l=>l.service))]
    tx.set(tracking,status)
   })
+  try{await write(true)}catch(error){
+   if(error.code!=='permission-denied'||data.cancelledAt)throw error
+   await write(false)
+  }
  }catch(error){throw error.code?Error('Gagal menyimpan. Periksa koneksi dan akses gerai.'):error}
  finally{pending.delete(id);syncIndicator()}
 }
@@ -476,18 +483,44 @@ function reportTotals(){
  return {day,paid,today,methods,counts,totalToday:sum(today),outstanding,outstandingTotal:sum(outstanding)}
 }
 const diffText=value=>value===0?'Sesuai':`${value<0?'Kurang ':'Lebih '}${money(Math.abs(value))}`
-async function saveClosing(record){
- if(!navigator.onLine||cached)throw Error('Tunggu koneksi dan sinkronisasi sebelum menyimpan tutup kas.')
+async function saveClosing(record,remove=false){
+ if(!navigator.onLine||cached)throw Error('Tunggu sampai data tersinkron sebelum mengubah cek tunai.')
  const {db,f}=await session
+ let saved
  await f.runTransaction(db,async tx=>{
   const ref=f.doc(db,'store','private'),old=(await tx.get(ref)).data()||{}
   const next={...(old.closings||{})}
+  if(remove){
+   if(next[record.date]?.closedAt!==record.closedAt)throw Error('Catatan sudah berubah. Muat ulang halaman dulu.')
+   delete next[record.date]
+   saved=next
+   tx.set(ref,{...old,closings:next});return
+  }
   next[record.date]=record
   const pruned={}
   for(const key of Object.keys(next).sort().slice(-180))pruned[key]=next[key]
   tx.set(ref,{...old,closings:pruned})
+  saved=pruned
  })
- closings={...closings,[record.date]:record}
+ closings=saved
+}
+function confirmClosingRemoval(key){
+ const record=closings[key]
+ panel('Hapus hasil cek tunai?','cashclose');options.onkeydown=null
+ options.innerHTML=`<p>${fmtDay(key)} · ${money(record.actualCash)}</p><p>Transaksi pelanggan tetap tersimpan.</p><p role="alert"></p><div class="row"><button type="button">Batal</button><button type="button" class="primary">Hapus catatan</button></div>`
+ const [cancel,remove]=options.querySelectorAll('button')
+ cancel.onclick=()=>sheet.close();cancel.focus()
+ remove.onclick=async()=>{
+  remove.disabled=true
+  try{
+   await saveClosing({...record,date:key},true)
+   if(options.contains(remove))sheet.close()
+   drawReport();note.textContent='Hasil cek tunai dihapus.'
+  }catch(error){
+   if(options.contains(remove))options.querySelector('[role=alert]').textContent=error.code?'Gagal menghapus. Periksa akses gerai.':error.message
+   remove.disabled=false
+  }
+ }
 }
 for(const button of $('#reportTabs').children)button.onclick=()=>{
  for(const tab of $('#reportTabs').children){
@@ -544,13 +577,14 @@ function drawReport(){
  $('#payMix').innerHTML=paymentMethods.map(method=>`<button type="button" data-method="${method}" aria-pressed="${reportMode==='method:'+method}"><span>${method} hari ini</span><strong>${money(info.methods[method])}</strong><small>${info.counts[method]} nota</small></button>`).join('')+(info.methods.Lainnya?`<div class="payOther"><span>Tanpa metode</span><strong>${money(info.methods.Lainnya)}</strong><small>${info.counts.Lainnya} nota</small></div>`:'')
  $('#payMix').onclick=e=>{const method=e.target.closest('button[data-method]')?.dataset.method;if(!method)return;const mode='method:'+method;reportMode=reportMode===mode?'all':mode;drawReport()}
  const closed=closings[info.day],currentCash=info.methods.Tunai,changed=closed&&Math.round(Number(closed.expectedCash)||0)!==Math.round(currentCash),differenceText=closed?diffText(closed.difference):'—'
- const times=Object.keys(closings).sort().reverse().slice(0,6)
+ const times=Object.keys(closings).sort().reverse(),expanded=$('.closingHistory')?.open
  $('#cashClose').innerHTML=`<div class="cashCard"><h3>Pembayaran tunai hari ini</h3><strong class="cashAmount">${money(currentCash)}</strong>
  <p>Jumlah yang dibayar pelanggan dengan uang tunai setelah kembalian. QRIS dan transfer tidak dihitung.</p>
  ${closed?`<p>Hasil cek pukul ${new Date(closed.closedAt).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}: <b>${money(closed.actualCash)}</b> · ${differenceText}${closed.note?` · ${esc(closed.note)}`:''}</p>`:'<p>Contoh: pelanggan memberi Rp50.000 dan menerima kembalian Rp10.000. Yang dihitung Rp40.000.</p>'}
  ${changed?`<p class="cashWarning" role="status">Pembayaran tunai berubah sejak pengecekan. Cek kembali jumlahnya.</p>`:''}
  <button type="button" id="closeCashBtn" class="primary">${closed?'Cek ulang':'Cocokkan uang tunai'}</button></div>
- ${times.length?`<details class="closingHistory"><summary>Riwayat cek tunai</summary><ul>${times.map(key=>{const item=closings[key];return `<li><b>${new Date(key+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'})}</b><span>${money(item.actualCash)}</span><small>${diffText(item.difference)}</small></li>`}).join('')}</ul></details>`:''}`
+ ${times.length?`<details class="closingHistory" ${expanded?'open':''}><summary>Riwayat cek tunai</summary><ul>${times.map(key=>{const item=closings[key];return `<li><b>${fmtDay(key)}</b><span>${money(item.actualCash)}</span><small>${diffText(item.difference)}</small><button type="button" data-remove="${esc(key)}" aria-label="Hapus cek tunai ${fmtDay(key)}">Hapus</button></li>`}).join('')}</ul></details>`:''}`
+ for(const button of $('#cashClose').querySelectorAll('[data-remove]'))button.onclick=()=>confirmClosingRemoval(button.dataset.remove)
  $('#closeCashBtn').onclick=openCloseCash
  const mode=reportMode
  if(mode==='piutang'){

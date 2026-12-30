@@ -48,6 +48,11 @@ body.staff{--muted:#405873;background:#dae6f3}
 #sheet .change small{color:var(--muted);font-size:14px}
 #laporan #trend output{font-size:15px}
 body.staff main{padding-top:14px}
+@media(min-width:1101px){
+ body.staff header{height:64px}
+ body.staff header>nav button{white-space:nowrap;align-items:center}
+ body.staff main{padding-top:10px}
+}
 #desk .pageHead,#createPage .pageHead{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 12px}
 #desk .pageHead h2,#settings>h2,#createTitle{font:600 26px/1.2 Figtree,Arial,sans-serif;letter-spacing:-.7px;margin:0;color:var(--ink)}
 #queue:not([hidden]){display:block;max-width:1220px;margin:auto}
@@ -386,7 +391,14 @@ body.staff .cashWarning{margin:10px 0 0;padding:8px 10px;border:1px solid #ffd3a
 body.staff .closingHistory{margin-top:8px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
 body.staff .closingHistory summary{display:flex;align-items:center;min-height:46px;color:#173d78;font:600 13.5px Inter,Arial,sans-serif;cursor:pointer}
 body.staff .closingHistory ul{display:grid;gap:0;margin:0;padding:0 0 8px;list-style:none}
-body.staff .closingHistory li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #e7eef7;font-size:13px}
+body.staff .closingHistory li{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:4px 10px;align-items:center;padding:7px 0;border-top:1px solid #e7eef7;font-size:13px;overflow-wrap:anywhere}
+body.staff .closingHistory button{min-height:44px;padding:0 12px;background:white;color:#a12b25}
+body.staff .closingHistory button:hover{background:#fff1ef}
+@media(max-width:640px){
+ body.staff .closingHistory li{grid-template-columns:minmax(0,1fr) auto}
+ body.staff .closingHistory li small{text-align:left;grid-column:1}
+ body.staff .closingHistory li button{grid-area:1/2/4/3}
+}
 body.staff .closingHistory li b{color:var(--ink);font-weight:600}
 body.staff .closingHistory li span{color:#405873;font-variant-numeric:tabular-nums}
 body.staff .closingHistory li small{color:#405873;text-align:right}
