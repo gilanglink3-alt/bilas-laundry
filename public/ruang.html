@@ -42,7 +42,7 @@
 <form id="store"><div class="pair"><h3>Informasi untuk pelanggan</h3><label>Alamat gerai<input name="address" maxlength="220"></label><label>Jam buka<input name="hours" maxlength="100" placeholder="08.00 – 20.00"></label></div><label>Kategori layanan<select id="rateGroup"></select></label><div id="rates"></div><button class="primary">Simpan perubahan</button></form></section>
 
 <section id="queue">
-<div class="pageHead"><h2>Pesanan</h2><small id="resultCount" role="status"></small></div>
+<div class="pageHead"><h2 id="queueTitle">Pesanan</h2><div class="queueTools"><small id="resultCount" role="status"></small><button type="button" id="archiveToggle">Arsip</button></div></div>
 <aside class="workbench" aria-label="Statistik gerai">
 <div id="statModes" role="group" aria-label="Tampilan statistik"><button aria-pressed="true" data-mode="priority">Prioritas</button><button aria-pressed="false" data-mode="steps">Tahapan</button><button aria-pressed="false" data-mode="cash">Keuangan</button></div>
 <div id="quickStats" data-mode="priority"></div>

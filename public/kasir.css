@@ -48,6 +48,12 @@ body.staff{--muted:#405873;background:#dae6f3}
 #sheet .change small{color:var(--muted);font-size:14px}
 #laporan #trend output{font-size:15px}
 body.staff main{padding-top:14px}
+#queue .queueTools{display:flex;align-items:center;gap:12px}
+#queue #archiveToggle,body.staff #orders .eraseOrder,body.staff #sheet .eraseOrder{min-height:44px;padding:0 14px;border-radius:10px;font:600 14px Inter,Arial,sans-serif;background:white;color:var(--blue);border:1px solid var(--line)}
+body.staff #orders .eraseOrder,body.staff #sheet .eraseOrder{color:#a12620;border-color:#ecc8c6}
+body.staff #sheet .eraseOrder{background:#a12620;color:white}
+#queue .workbench[hidden]{display:none}
+@media(max-width:480px){#queue .pageHead{display:flex;justify-content:space-between;align-items:center;gap:4px}#queue .queueTools{gap:6px}#queue .queueTools #resultCount{font-size:12px;white-space:nowrap}#queue #archiveToggle{padding-inline:10px}}
 body.staff #exit svg{display:none}
 @media screen and (min-width:761px) and (max-width:1023px){
  body.staff:has(#desk:not([hidden])){background:#f3f7fc}
@@ -259,7 +265,8 @@ body.staff #exit svg{display:none}
 }
 @media(max-width:600px){
  body.staff main{padding-top:10px}
- #queue .pageHead{display:none}
+ #queue .pageHead{display:flex;align-items:center;justify-content:space-between}
+ #queue #queueTitle{font-size:22px;margin:0}
  #queue #orders article:has(.invoice){padding:13px;gap:8px}
  #createPage #add .customerPanel .pair,#createPage #basket .pair:first-of-type{grid-template-columns:1fr}
 }

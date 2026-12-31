@@ -11,7 +11,21 @@ details{border-bottom:1px solid var(--line)}summary{list-style:none;cursor:point
 #harga{margin:44px 4px 0}#harga h2.title{font-size:clamp(26px,7.5vw,38px);margin-bottom:10px}#harga .lead{font-size:15px;margin-bottom:20px}.price-card{padding:16px;border-radius:18px}.price-head img{width:64px;height:64px;border-radius:13px}.price-head h3{font-size:20px}.price-head{gap:12px;padding-bottom:10px}.price-card li{padding:10px 0;gap:10px}.price-card li small{font-size:13px}.price{font-size:15px}
 .split{margin:58px 8px;grid-template-columns:1fr}#cara img{max-height:320px}#cara li{padding-top:18px}#cara li:before{top:18px}
 #cek-page{margin:30px 4px 60px}#cek-page h1{font-size:clamp(36px,11vw,52px)}#cek-page .lead{font-size:16px}#lookup{gap:8px}#lookup input{padding:0 14px;height:50px;font-size:16px;letter-spacing:.05em}#lookup button{padding:0 18px;height:50px;min-height:50px}#status{padding:20px 18px;border-radius:18px}
-footer{padding:28px 18px}footer .row{gap:4px}footer h2{font-size:28px}#links{max-height:calc(100dvh - 70px);overflow:auto}}
+ #links{max-height:calc(100dvh - 70px);overflow:auto}}
+#kontak{--link:#9fd2ff;display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start;background:#102443;color:#fff;border:0;border-radius:24px 24px 0 0;padding:clamp(28px,4vw,48px) clamp(20px,4vw,48px) calc(8px + env(safe-area-inset-bottom,0px));font:400 15px/1.55 Inter,Arial,sans-serif;overflow-wrap:anywhere}
+#kontak h2,#kontak h3{margin:0;color:inherit;font:600 18px/1.25 Figtree,Arial,sans-serif;letter-spacing:-.025em}
+#kontak h2{display:flex;align-items:center;gap:10px;font-size:clamp(25px,3vw,32px);letter-spacing:-.045em}
+#kontak h2 img{filter:brightness(0) invert(1)}
+#kontak a{display:flex;align-items:center;min-height:48px;color:var(--link);font:500 15px/1.55 Inter,Arial,sans-serif;white-space:normal;text-underline-offset:4px}
+#kontak a:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+#kontak .storeContact a{justify-content:flex-start;width:fit-content;max-width:100%}
+#kontak #hours,#kontak #address{display:block;margin:6px 0 0;color:#d7e4f6;font:inherit;white-space:pre-line}
+#kontak #address[href*="google.com"]:after{content:'Buka di Google Maps ↗';display:block;margin-top:8px;color:var(--link);font-weight:500}
+#kontak #address[href*="wa.me"]{color:var(--link)}
+#kontak .storeBase{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid #ffffff35;padding-top:6px}
+#kontak .storeBase>*{color:#b7cae3;font-size:13px}
+@media(min-width:700px){#kontak{grid-template-columns:1fr 1.25fr;column-gap:36px}#kontak .storeContact{grid-row:span 2}}
+@media(min-width:960px){#kontak{grid-template-columns:1fr .85fr 1.3fr;row-gap:32px}#kontak .storeContact{grid-row:auto}}
 @media(max-width:365px){.cover .ask{margin-left:6px;font-size:14px}.cover .primary{padding-left:12px;gap:6px;font-size:14px}.cover p{font-size:15px}.price-card li{flex-wrap:wrap}.price{text-align:left}}
 @media(prefers-reduced-motion:no-preference){.cover div{animation:in .5s ease-out}@keyframes in{from{opacity:0;transform:translateY(10px)}}}
 .rail{display:flex;gap:8px;align-items:center;justify-content:center;margin:0 auto 16px}.rail select{width:min(240px,100%);min-width:0;margin:0;font-size:15px}.rail button{padding:0;min-width:44px;font-size:21px}#play{font-size:14px;min-width:54px}

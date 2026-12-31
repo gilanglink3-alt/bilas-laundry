@@ -31,6 +31,7 @@ function navigate(view){
 const badge=$('#activeBadge'),quickStats=$('#quickStats')
 tabs.forEach(tab=>tab.onclick=e=>{
  if(e.target===badge)return showOrders('active')
+ if(tab.dataset.view==='queue'&&inArchive())return showOrders('all',true)
  navigate(tab.dataset.view);window.scrollTo(0,0)
 })
 let pageIndex=0,lastQuery='',searchTimer
@@ -39,7 +40,10 @@ function showOrders(key,reset=false){
  filter.value=key;pageIndex=0
  navigate('queue');renderList();window.scrollTo(0,0)
 }
-filter.add(new Option('Aktif','active'))
+filter.options[0].text='Pesanan aktif'
+filter.querySelector('[value=done]').text='Arsip selesai'
+function inArchive(){return ['done','completedToday'].includes(filter.value)}
+$('#archiveToggle').onclick=()=>showOrders(inArchive()?'all':'done',true)
 filter.querySelector('[value=ready]').textContent='Semua siap diserahkan'
 for(const [key,label] of [['waiting','Antrean'],['completedToday','Selesai hari ini'],['paidToday','Lunas hari ini'],['delivery','Semua antar aktif']])filter.add(new Option(label,key))
 const measures={
@@ -583,7 +587,7 @@ function matchesOrder(key,o,step,stage){
   case 'courier':return stage==='ready'&&o.delivery==='diantar'
   case 'counter':return stage==='ready'&&o.delivery!=='diantar'
   case 'delivery':return stage!=='done'&&o.delivery==='diantar'
-  case 'all':return true
+   case 'all':return stage!=='done'
   case 'cancelled':return !!o.cancelledAt
   case 'active':return stage!=='done'
   case 'waiting':return step===0
@@ -642,13 +646,42 @@ async function advanceOrder(o,button){
   note.textContent=`${o.name} → ${flow[next]}.`
  }catch(error){note.textContent=error.message;button.disabled=false;button.innerHTML=previous}
 }
+function confirmDelete(o){
+ panel('Hapus permanen?','deleteOrder');options.onkeydown=null
+ options.innerHTML=`<p><b>${esc(o.name)} · ${esc(o.id)}</b></p>
+ <p>Pesanan dan status publik akan dihapus. ${o.paid?`Omzet berkurang ${money(o.total)}.`:`Piutang berkurang ${money(o.total)}.`} Tindakan ini tidak bisa dibatalkan.</p>
+ <p role="alert"></p><div class="row"><button type="button">Batal</button><button type="button" class="eraseOrder">Hapus permanen</button></div>`
+ const [cancel,erase]=options.querySelectorAll('button'),error=options.querySelector('[role=alert]')
+ cancel.onclick=()=>sheet.close();cancel.focus()
+ erase.onclick=async()=>{
+  if(cached||!navigator.onLine||pending.has(o.id)){error.textContent='Tunggu sampai sinkronisasi selesai.';return}
+  erase.disabled=cancel.disabled=true;pending.add(o.id);syncIndicator()
+  try{
+   const {db,f}=await session
+   await f.runTransaction(db,async tx=>{
+    const ref=f.doc(db,'orders',o.id),current=(await tx.get(ref)).data()
+    if(!current||current.cancelledAt||current.revision!==o.revision||current.updated!==o.updated||current.total!==o.total||current.paid!==o.paid||stageName(stageState(current))!=='done')throw Error('Data berubah. Buka kembali nota dari arsip.')
+    tx.delete(f.doc(db,'tracking',o.id));tx.delete(ref)
+   })
+   if(options.contains(erase))sheet.close()
+   note.textContent=`Nota ${o.id} dihapus permanen.`
+  }catch(err){
+   error.textContent=err.code?'Gagal menghapus. Periksa koneksi dan akses gerai.':err.message
+   erase.disabled=cancel.disabled=false
+  }finally{pending.delete(o.id);syncIndicator()}
+ }
+}
 function renderList(){
+ const archive=inArchive()
+ $('#queueTitle').textContent=archive?'Arsip':'Pesanan'
+ $('#archiveToggle').textContent=archive?'Kembali':'Arsip'
+ $('#queue .workbench').hidden=archive
  syncFilter();syncItem()
  for(const button of document.querySelectorAll('#quickStats button,#count button'))button.setAttribute('aria-pressed',String((button.dataset.quick||button.dataset.filter)===filter.value))
  const list=$('#orders'),q=$('#search').value.trim().toLowerCase()
  const query=JSON.stringify([q,itemFilter.value,filter.value])
  if(query!==lastQuery){pageIndex=0;lastQuery=query}
- $('#resetList').hidden=!q&&!itemFilter.value&&filter.value==='all'
+ $('#resetList').hidden=!q&&!itemFilter.value&&['all','done'].includes(filter.value)
  const digits=/^[+\d().\s-]+$/.test(q)?normalizePhone(q):''
  const previous=new Map([...list.querySelectorAll('article')].map(row=>[row.dataset.order,row]))
  const results=[]
@@ -660,13 +693,14 @@ function renderList(){
   if(!matchesOrder(filter.value,o,state,stage))continue
   results.push(o)
  }
+ if(archive)results.sort((a,b)=>(b.completedAt||b.updated||0)-(a.completedAt||a.updated||0))
  const pages=Math.max(1,Math.ceil(results.length/25))
  pageIndex=Math.max(0,Math.min(pages-1,pageIndex))
  $('#pages').hidden=pages===1;$('#pages span').textContent=`${pageIndex+1} / ${pages}`
  $('#prevPage').disabled=!pageIndex;$('#nextPage').disabled=pageIndex===pages-1
  const fragment=document.createDocumentFragment()
  for(const o of results.slice(pageIndex*25,pageIndex*25+25)){
-  const old=previous.get(o.id),key=summaryDay+JSON.stringify(o)
+  const old=previous.get(o.id),key=summaryDay+archive+JSON.stringify(o)
   if(old?.orderKey===key&&!old.querySelector('button:disabled,select:disabled')){fragment.append(old);continue}
   const lines=linesOf(o),status=stageState(o),{flow,step:state}=status,stage=stageName(status),cancelled=!!o.cancelledAt
   const card=document.createElement('article')
@@ -749,6 +783,9 @@ function renderList(){
     advance.onclick=()=>advanceOrder(o,advance)
    }
    actions.append(advance)
+  }else if(archive&&!cancelled&&stage==='done'){
+   const erase=document.createElement('button');erase.type='button';erase.className='eraseOrder';erase.textContent='Hapus'
+   erase.onclick=()=>confirmDelete(o);actions.append(erase)
   }
   actions.append(see)
   function toggleDetail(){
@@ -764,8 +801,8 @@ function renderList(){
  }
  list.replaceChildren(fragment)
  $('#resultCount').textContent=`${results.length} pesanan`
- $('#filterToggle').textContent=filter.value==='all'&&!itemFilter.value?'Filter':'Filter •'
+ $('#filterToggle').textContent=['all','done'].includes(filter.value)&&!itemFilter.value?'Filter':'Filter •'
  $('#resetList').textContent=[filter.value!=='all'&&filter.selectedOptions[0]?.text,itemFilter.value&&itemFilter.selectedOptions[0]?.text,`${results.length} hasil`].filter(Boolean).join(' · ')+'   × Reset'
- if(!list.children.length)list.textContent=q||itemFilter.value||filter.value!=='all'?'Tidak ada hasil.':'Belum ada pesanan. Pilih Buat Pesanan untuk mencatat cucian pertama.'
+ if(!list.children.length)list.textContent=q||itemFilter.value?'Tidak ada hasil.':archive?'Tidak ada pesanan selesai.':filter.value==='all'?'Tidak ada pesanan aktif.':'Tidak ada hasil.'
  else list.insertAdjacentHTML('afterbegin','<div class="columns"><div>Pelanggan</div><div>Layanan</div><div>Tahap</div><div>Pembayaran</div><div>Tindakan</div></div>')
 }
