@@ -49,6 +49,19 @@ body.staff{--muted:#405873;background:#dae6f3}
 #laporan #trend output{font-size:15px}
 body.staff main{padding-top:14px}
 body.staff #exit svg{display:none}
+@media screen and (min-width:761px) and (max-width:1023px){
+ body.staff:has(#desk:not([hidden])){background:#f3f7fc}
+ body.staff:has(#desk:not([hidden]))>header{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;height:68px;gap:8px;padding:0 10px;margin-top:10px;border:1px solid var(--line);border-radius:18px}
+ body.staff:has(#desk:not([hidden])) header>nav{position:static;transform:none;order:0;flex:1 1 auto;align-items:center;justify-content:center;width:auto;height:auto;gap:2px;padding:0;border:0;background:none;margin:0}
+ body.staff header .logo{margin:0;font-size:23px}
+ body.staff header>nav button{font-size:14px;min-height:46px;height:auto;padding:0 10px;white-space:nowrap;border-radius:12px}
+ body.staff header>nav button[aria-current=page]{background:#e6efff;color:#104fc5}
+ body.staff header>nav button[aria-current=page]:after{display:none}
+ body.staff #desk .pageHead small{flex-basis:auto}
+}
+@media(pointer:coarse){
+ body.staff :is(input,textarea):focus{font-size:max(16px,1rem)}
+}
 @media screen and (min-width:1024px){
  body.staff:has(#desk:not([hidden])){
   --rail:clamp(228px,18vw,258px);--edge:clamp(16px,1.6vw,28px);
@@ -89,7 +102,16 @@ body.staff #exit svg{display:none}
  body.staff #syncState:not([hidden]){top:0}
  body.staff #desk h1{font-size:36px;letter-spacing:-.045em}
  body.staff #queue> :first-child{margin-bottom:18px}
- @media(prefers-reduced-motion:no-preference){
+ @media(max-width:1239px){
+  body.staff:has(#desk:not([hidden])){--rail:116px;--edge:14px}
+  body.staff:has(#desk:not([hidden]))>header{padding:14px 7px;border-radius:20px}
+  body.staff:has(#desk:not([hidden])) header .logo{align-self:center;margin:0 0 16px;font-size:20px;gap:5px}
+  body.staff header>nav :is(small,button span){display:none}
+  body.staff header>nav button,body.staff header>nav #new,body.staff header #exit:not([hidden]){position:relative;justify-content:center;flex-direction:column;min-height:72px;gap:6px;padding:0;font-size:13px}
+  body.staff header>nav button svg,body.staff header #exit svg{margin:0;width:22px;height:22px}
+  body.staff header #activeBadge{position:absolute;top:4px;left:60%}
+ }
+ @media(hover:hover) and (prefers-reduced-motion:no-preference){
   body.staff header button{transition:background-color .16s,color .16s,transform .16s}
   body.staff header button:hover{transform:translateX(2px)}
   body.staff header button:active{transform:scale(.98)}
@@ -521,7 +543,8 @@ body.staff #sheet #options button:has(.serviceIcon):after{margin-left:auto}
 #orders .advanceCopy>span{font:600 15px/1.3 Inter,Arial,sans-serif}
 #orders .advanceArrow{flex:none;font:600 20px/1 Inter,Arial,sans-serif}
 
-@media(min-width:960px){
+#queue{container-type:inline-size}
+@container (min-width:860px){
  #queue #orders{--summaryCols:minmax(0,1fr) 165px 146px;--actionWidth:316px;gap:8px}
  #queue #orders article:has(.invoice){grid-template-columns:minmax(0,1fr) var(--actionWidth);grid-template-areas:'fold actions';grid-auto-rows:auto;padding-block:11px;gap:0 18px;border-radius:10px;box-shadow:none}
  #queue #orders article:has(.invoice[open]){grid-template-areas:'fold actions' 'extra extra'}
@@ -542,7 +565,7 @@ body.staff #sheet #options button:has(.serviceIcon):after{margin-left:auto}
  #queue #orders .extra .bill{grid-column:3;grid-row:1}
  #queue #orders .extra .orderActions{grid-column:2/-1;grid-row:2}
 }
-@media(min-width:1150px){
+@container (min-width:1010px){
  #queue #orders{--summaryCols:minmax(0,1fr) 1.25fr 180px 152px}
  #queue #orders details.invoice>summary{grid-template-areas:'name service stage total' 'name service stage payment'}
  #orders .invoice .summaryMeta{flex-direction:column;align-items:flex-start}
