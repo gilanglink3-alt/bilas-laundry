@@ -15,7 +15,11 @@
 
 <section id="laporan" hidden>
 <div class="pageHead"><h2>Laporan</h2><small id="asOf"></small></div>
-<div id="reportTabs" role="group" aria-label="Jenis laporan"><button data-pane="sales" aria-pressed="true">Omzet</button><button data-pane="payments" aria-pressed="false">Pembayaran</button><button data-pane="charts" aria-pressed="false">Grafik</button><button data-pane="cash" aria-pressed="false">Cek tunai</button></div>
+<div id="reportTabs" role="group" aria-label="Jenis laporan">
+ <button data-pane="sales" aria-pressed="true">Omzet<span class="tileData"><small>Hari ini</small><strong id="tileSales"></strong><small id="tileCount"></small></span></button>
+ <button data-pane="payments" aria-pressed="false">Pembayaran<span class="tileData"><small id="tileDebt"></small><strong id="tileDue"></strong></span></button>
+ <button data-pane="charts" aria-pressed="false">Grafik<span class="tileData"><small id="tilePeriod"></small><span id="tileTrend" aria-hidden="true"></span></span></button>
+</div>
 <div id="sales" class="reportPane">
 <section id="profit" aria-label="Laporan omzet">
  <div class="profitBar"><h3>Laporan omzet</h3><button type="button" class="primary" id="profitPdf">Unduh PDF</button></div>
@@ -25,7 +29,6 @@
 </div><div id="payments" class="reportPane" hidden><div id="cashNow"></div>
 <div id="payMix" class="payMix" aria-label="Komposisi pembayaran hari ini"></div>
 <h3 id="ledgerTitle">Pembayaran terbaru</h3><div id="laporanIsi"></div></div>
-<div id="cash" class="reportPane" hidden><section id="cashClose" class="cashClose" aria-label="Cek uang tunai"></section></div>
 <div id="charts" class="reportPane" hidden>
 <div class="insights" id="insights"><section><div class="row"><h3>Uang masuk</h3><select id="range" aria-label="Periode grafik"><option value="7">7 hari terakhir</option><option value="14">14 hari terakhir</option></select></div><div id="trend"></div></section>
 <section><div class="row"><h3>Pembayaran</h3></div><div id="gauge"></div></section></div>

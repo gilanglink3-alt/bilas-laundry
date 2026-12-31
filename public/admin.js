@@ -10,7 +10,7 @@ const session=Promise.all([connect(),sdk('auth')]).then(async ([data,a])=>{
  const auth=a.initializeAuth(data.instance,{persistence:a.browserSessionPersistence})
  await auth.authStateReady();return {...data,auth,a}
 })
-let orders=[],unsubscribe=()=>{},rates=[],days=[],activeCode='',closings={},summaryTotal=0,reportMode='all'
+let orders=[],unsubscribe=()=>{},rates=[],days=[],activeCode='',summaryTotal=0,reportMode='all'
 const store=$('#store'),filter=$('#filter')
 const alertBox=add.querySelector('[role=alert]')
 const rateGroup=$('#rateGroup'),itemFilter=$('#itemFilter')
@@ -114,8 +114,6 @@ async function loadProfile(){
  suggest.disabled=true;store.querySelector('.primary').disabled=true
  try{
   const data=(await f.getDoc(f.doc(db,'store','public'))).data()||{}
-  try{closings=(await f.getDoc(f.doc(db,'store','private'))).data()?.closings||{}}catch{closings={}}
-  drawReport()
   rates=services.map((s,i)=>Number(data.rates?.[i])||0)
   days=services.map((s,i)=>Number(data.days?.[i])||s.days)
   for(const key of ['address','hours'])store.elements[key].value=store.elements[key].defaultValue=data[key]||''
@@ -148,7 +146,7 @@ function clearDesk(){
  sheet.close();options.replaceChildren();$('#trend').replaceChildren();$('#gauge').replaceChildren()
  navigate('queue');itemFilter.value='';filter.value='all'
   profitReport.reset()
-  unsubscribe();orders=[];closings={};desk.hidden=true;exit.hidden=true;activeCode='';add.reset();login.reset();login.hidden=false;$('#orders').replaceChildren();$('#search').value='';$('#count').textContent='';$('#laporanIsi').replaceChildren();$('#cashNow').replaceChildren();$('#payMix').replaceChildren();$('#cashClose').replaceChildren();$('#checkoutPreview').replaceChildren()
+  unsubscribe();orders=[];desk.hidden=true;exit.hidden=true;activeCode='';add.reset();login.reset();login.hidden=false;$('#orders').replaceChildren();$('#search').value='';$('#count').textContent='';$('#laporanIsi').replaceChildren();$('#cashNow').replaceChildren();$('#payMix').replaceChildren();$('#checkoutPreview').replaceChildren()
 }
 session.then(({auth,a,db,f})=>a.onAuthStateChanged(auth,user=>{
  clearDesk();if(!user)return
@@ -482,110 +480,23 @@ function reportTotals(){
  })
  return {day,paid,today,methods,counts,totalToday:sum(today),outstanding,outstandingTotal:sum(outstanding)}
 }
-const diffText=value=>value===0?'Sesuai':`${value<0?'Kurang ':'Lebih '}${money(Math.abs(value))}`
-async function saveClosing(record,remove=false){
- if(!navigator.onLine||cached)throw Error('Tunggu sampai data tersinkron sebelum mengubah cek tunai.')
- const {db,f}=await session
- let saved
- await f.runTransaction(db,async tx=>{
-  const ref=f.doc(db,'store','private'),old=(await tx.get(ref)).data()||{}
-  const next={...(old.closings||{})}
-  if(remove){
-   if(next[record.date]?.closedAt!==record.closedAt)throw Error('Catatan sudah berubah. Muat ulang halaman dulu.')
-   delete next[record.date]
-   saved=next
-   tx.set(ref,{...old,closings:next});return
-  }
-  next[record.date]=record
-  const pruned={}
-  for(const key of Object.keys(next).sort().slice(-180))pruned[key]=next[key]
-  tx.set(ref,{...old,closings:pruned})
-  saved=pruned
- })
- closings=saved
-}
-function confirmClosingRemoval(key){
- const record=closings[key]
- panel('Hapus hasil cek tunai?','cashclose');options.onkeydown=null
- options.innerHTML=`<p>${fmtDay(key)} · ${money(record.actualCash)}</p><p>Transaksi pelanggan tetap tersimpan.</p><p role="alert"></p><div class="row"><button type="button">Batal</button><button type="button" class="primary">Hapus catatan</button></div>`
- const [cancel,remove]=options.querySelectorAll('button')
- cancel.onclick=()=>sheet.close();cancel.focus()
- remove.onclick=async()=>{
-  remove.disabled=true
-  try{
-   await saveClosing({...record,date:key},true)
-   if(options.contains(remove))sheet.close()
-   drawReport();note.textContent='Hasil cek tunai dihapus.'
-  }catch(error){
-   if(options.contains(remove))options.querySelector('[role=alert]').textContent=error.code?'Gagal menghapus. Periksa akses gerai.':error.message
-   remove.disabled=false
-  }
- }
-}
 for(const button of $('#reportTabs').children)button.onclick=()=>{
  for(const tab of $('#reportTabs').children){
   tab.setAttribute('aria-pressed',String(tab===button))
   $('#'+tab.dataset.pane).hidden=tab!==button
  }
 }
-function openCloseCash(){
- const existing=closings[todayISO()]
- panel('Cek uang tunai','cashclose');options.onkeydown=null
- const form=document.createElement('form');form.className='cashCloseForm';options.append(form)
- let summary=reportTotals()
- const instant=value=>new Date(value).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})
- form.innerHTML=`<div class="sheetLead"><strong>${fmtDay(todayISO())}</strong><small>Hitung uang dari pelanggan setelah memberi kembalian. Sisihkan uang awal laci.</small></div>
- <div class="reconBox"><div class="reconMain"><span>Pembayaran tunai hari ini</span><strong id="closingExpected">${money(summary.methods.Tunai)}</strong></div></div>
- <label class="moneyField">Hasil hitunganmu (Rp)<input name="actualCash" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${existing?esc(formatMoneyValue(existing.actualCash)):''}"></label>
- <div class="quickCash closingQuick"><button type="button" data-exact="1">Sesuai sistem</button></div>
- <div class="changeLine"><span>Selisih</span><output class="changeValue" id="closingDiff">—</output></div>
- <p class="cashHint" id="closingHint" role="status"></p>
- <label>Catatan (opsional)<input name="note" maxlength="160" autocomplete="off" placeholder="Contoh: setoran kasir pagi" value="${existing?esc(existing.note||''):''}"></label>
- <p class="sheetError" role="alert"></p>
- <div class="sheetActions"><button type="submit" class="primary" id="saveClosing" disabled>Simpan hasil cek</button></div>`
- const actual=form.elements.actualCash,diff=form.querySelector('#closingDiff'),hint=form.querySelector('#closingHint'),error=form.querySelector('[role=alert]'),save=form.querySelector('#saveClosing'),expected=form.querySelector('#closingExpected'),exact=form.querySelector('[data-exact]')
- function update(){
-  const entered=actual.value.trim()!==''&&/\d/.test(actual.value),amount=parseMoney(actual.value),difference=amount-summary.methods.Tunai
-  save.disabled=!entered
-  if(!entered){diff.textContent='—';diff.dataset.state='empty';hint.textContent='Masukkan jumlah uang fisik yang ada di laci.';return}
-  diff.textContent=diffText(difference);diff.dataset.state=difference===0?'ok':difference<0?'short':'over'
-  hint.textContent=difference===0?'Uang fisik sesuai dengan catatan sistem.':difference<0?`Uang fisik kurang ${money(-difference)} dari catatan sistem.`:`Uang fisik lebih ${money(difference)} dari catatan sistem.`
- }
- actual.oninput=()=>{const raw=actual.value.replace(/[^\d]/g,'');actual.value=raw?formatMoneyValue(Number(raw)):'';update()}
- exact.onclick=()=>{actual.value=summary.methods.Tunai?formatMoneyValue(summary.methods.Tunai):'0';update()}
- update()
- form.onsubmit=async e=>{
-  e.preventDefault();if(save.disabled)return
-  const entered=actual.value.trim()!==''&&/\d/.test(actual.value);if(!entered)return
-  const latest=reportTotals()
-  if(latest.methods.Tunai!==summary.methods.Tunai||latest.totalToday!==summary.totalToday){
-   summary=latest;expected.textContent=money(summary.methods.Tunai)
-   error.textContent='Data pembayaran berubah. Periksa kembali nominal uang di laci lalu simpan.';update();return
-  }
-  const amount=parseMoney(actual.value),record={date:summary.day,expectedCash:summary.methods.Tunai,expectedTotal:summary.totalToday,qris:summary.methods.QRIS,transfer:summary.methods.Transfer,other:summary.methods.Lainnya,orderCount:summary.today.length,actualCash:amount,difference:amount-summary.methods.Tunai,note:form.elements.note.value.trim(),closedAt:Date.now(),actor:(await session).auth.currentUser?.email||(await session).auth.currentUser?.uid||'Staf'}
-  save.disabled=true;save.textContent='Menyimpan…';error.textContent=''
-  try{
-   await saveClosing(record);sheet.close();note.textContent=`Hasil cek tunai tersimpan · ${diffText(record.difference)}.`;drawReport()
-  }catch(err){error.textContent=err.message;save.disabled=false;save.textContent='Simpan hasil cek'}
- }
-}
 function drawReport(){
  const box=$('#laporanIsi'),info=reportTotals(),sum=list=>list.reduce((total,o)=>total+(Number(o.total)||0),0)
  profitReport.update(info.paid)
+ $('#tileSales').textContent=money(info.totalToday)
+ $('#tileCount').textContent=`${info.today.length} nota lunas`
+ $('#tileDebt').textContent=`${info.outstanding.length} nota belum lunas`
+ $('#tileDue').textContent=money(info.outstandingTotal)
  $('#cashNow').innerHTML=`<button type="button" data-report="paidToday" aria-pressed="${reportMode==='paidToday'}"><span>Masuk hari ini</span><strong>${money(info.totalToday)}</strong><small>${info.today.length} nota lunas</small></button><button type="button" data-report="piutang" aria-pressed="${reportMode==='piutang'}"><span>Belum lunas</span><strong>${money(info.outstandingTotal)}</strong><small>${info.outstanding.length} nota seluruh periode</small></button>`
  $('#cashNow').onclick=e=>{const report=e.target.closest('[data-report]')?.dataset.report;if(!report)return;reportMode=reportMode===report?'all':report;drawReport()}
  $('#payMix').innerHTML=paymentMethods.map(method=>`<button type="button" data-method="${method}" aria-pressed="${reportMode==='method:'+method}"><span>${method} hari ini</span><strong>${money(info.methods[method])}</strong><small>${info.counts[method]} nota</small></button>`).join('')+(info.methods.Lainnya?`<div class="payOther"><span>Tanpa metode</span><strong>${money(info.methods.Lainnya)}</strong><small>${info.counts.Lainnya} nota</small></div>`:'')
  $('#payMix').onclick=e=>{const method=e.target.closest('button[data-method]')?.dataset.method;if(!method)return;const mode='method:'+method;reportMode=reportMode===mode?'all':mode;drawReport()}
- const closed=closings[info.day],currentCash=info.methods.Tunai,changed=closed&&Math.round(Number(closed.expectedCash)||0)!==Math.round(currentCash),differenceText=closed?diffText(closed.difference):'—'
- const times=Object.keys(closings).sort().reverse(),expanded=$('.closingHistory')?.open
- $('#cashClose').innerHTML=`<div class="cashCard"><h3>Pembayaran tunai hari ini</h3><strong class="cashAmount">${money(currentCash)}</strong>
- <p>Jumlah yang dibayar pelanggan dengan uang tunai setelah kembalian. QRIS dan transfer tidak dihitung.</p>
- ${closed?`<p>Hasil cek pukul ${new Date(closed.closedAt).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}: <b>${money(closed.actualCash)}</b> · ${differenceText}${closed.note?` · ${esc(closed.note)}`:''}</p>`:'<p>Contoh: pelanggan memberi Rp50.000 dan menerima kembalian Rp10.000. Yang dihitung Rp40.000.</p>'}
- ${changed?`<p class="cashWarning" role="status">Pembayaran tunai berubah sejak pengecekan. Cek kembali jumlahnya.</p>`:''}
- <button type="button" id="closeCashBtn" class="primary">${closed?'Cek ulang':'Cocokkan uang tunai'}</button></div>
- ${times.length?`<details class="closingHistory" ${expanded?'open':''}><summary>Riwayat cek tunai</summary><ul>${times.map(key=>{const item=closings[key];return `<li><b>${fmtDay(key)}</b><span>${money(item.actualCash)}</span><small>${diffText(item.difference)}</small><button type="button" data-remove="${esc(key)}" aria-label="Hapus cek tunai ${fmtDay(key)}">Hapus</button></li>`}).join('')}</ul></details>`:''}`
- for(const button of $('#cashClose').querySelectorAll('[data-remove]'))button.onclick=()=>confirmClosingRemoval(button.dataset.remove)
- $('#closeCashBtn').onclick=openCloseCash
  const mode=reportMode
  if(mode==='piutang'){
   $('#ledgerTitle').textContent='Pesanan belum lunas'
@@ -630,6 +541,8 @@ function plot(){
   return {day,value:totals.get(day)||0}
  })
  const max=Math.max(...points.map(d=>d.value)),sum=points.reduce((a,d)=>a+d.value,0)
+ $('#tilePeriod').textContent=`${n} hari terakhir`
+ $('#tileTrend').innerHTML=points.map(({value})=>`<i style="height:${max?value/max*100:0}%"></i>`).join('')
  const trend=$('#trend'),selected=trend.querySelector('[aria-pressed=true]')?.dataset.day
  const current=points.some(p=>p.day===selected)?selected:points[n-1].day
  $('#trend').innerHTML=`<strong>${money(sum)}</strong><div class="bars">${points.map(({day,value},i)=>{
