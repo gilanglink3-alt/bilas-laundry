@@ -693,3 +693,43 @@ body.staff #sheet.editor .orderEditor .pick{display:flex;justify-content:space-b
  #profit :is(td,th){padding:10px 4px;overflow-wrap:normal}
  #profit :is(td,th):nth-child(2){text-align:center}
 }
+
+/* Aksi cepat kartu, tombol arsip, dan footer simpan */
+#queue .pageHead{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+#queue .queueTools{display:flex;align-items:center;gap:10px;flex:none}
+#queue #archiveToggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;min-width:104px;min-height:44px;padding:0 12px;border:1px solid #c6d8ef;border-radius:12px;background:#fff;color:#123f8f;font:600 14px/1 Inter,Arial,sans-serif;white-space:nowrap;box-shadow:0 1px 2px #1437650f}
+#queue #archiveToggle:hover{background:#f3f8ff;border-color:#9bbbe8}
+#queue #archiveToggle[aria-pressed=true]{background:#e8f1ff;border-color:#9bbbe8;color:#0f459c}
+#queue #archiveToggle svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:480px){#queue .queueTools{gap:8px}#queue .queueTools #resultCount{font-size:12px;white-space:nowrap}#queue #archiveToggle{min-width:102px;padding:0 10px}}
+#orders .cardActions :is(.quickPay,.quickNotify){display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:46px;padding:0 12px;border-radius:11px;font:600 14px/1.2 Inter,Arial,sans-serif;white-space:nowrap;text-decoration:none;cursor:pointer}
+#orders .cardActions .quickPay{background:#eef4ff;border:1px solid #bfd3f4;color:#123f8f}
+#orders .cardActions .quickPay:hover{background:#e2edff;border-color:#9dbcec}
+#orders .cardActions .quickNotify{background:#e9f7f0;border:1px solid #b8dfcb;color:#0b5f45}
+#orders .cardActions .quickNotify:hover{background:#dff2e8;border-color:#94d3b6}
+@media(max-width:480px){
+ #orders .cardActions:has(.quickPay,.quickNotify) .advanceArrow,
+ #orders .cardActions:has(.quickPay,.quickNotify) .advanceCopy small{display:none}
+}
+@container (min-width:860px){
+ #orders .cardActions:has(.quickPay,.quickNotify) .advanceArrow,
+ #orders .cardActions:has(.quickPay,.quickNotify) .advanceCopy small{display:none}
+}
+@media(max-width:340px){
+ #orders .cardActions:has(.quickPay,.quickNotify){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+ #orders .cardActions:has(.quickPay,.quickNotify)>*{grid-area:auto}
+ #orders .cardActions:has(.quickPay,.quickNotify) .advance{grid-column:1/-1}
+ #orders .cardActions:has(.quickPay,.quickNotify) .see{width:auto}
+}
+@media(max-width:760px){
+ #createPage .createFoot{position:sticky;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:7;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border:1px solid #c3d6f0;border-radius:14px;background:#fffffffa;box-shadow:0 12px 30px -14px #163a7099;backdrop-filter:blur(10px)}
+ #createPage .createFoot .summaryBox{display:grid;gap:2px;min-width:0}
+ #createPage #sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:14px}
+ #createPage #sum strong{font-size:18px}
+ #createPage #sum small{width:100%;font-size:12.5px;line-height:1.35}
+ #createPage .createFoot .primary{width:auto;min-width:112px;min-height:48px;padding:0 16px;border-radius:12px;font-size:15px}
+ #createPage #add :is(input,button.pick,.segments label){scroll-margin-bottom:calc(180px + env(safe-area-inset-bottom,0px))}
+}
+#createPage .saveExtra{color:inherit}#createPage .createFoot .primary{gap:5px}
+#queue #archiveToggle span{color:inherit}
+@media(max-width:600px){#createPage .createFoot{bottom:calc(88px + env(safe-area-inset-bottom,0px))}.saveExtra{display:none}}

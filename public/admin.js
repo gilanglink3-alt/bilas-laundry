@@ -208,11 +208,14 @@ function suggestCustomers(e){
  for(const o of orders){
   const phone=normalizePhone(o.phone)
   if(!phone||!(byName?o.name.toLowerCase().includes(q):phone.includes(normalizePhone(q))))continue
-  if(!found.has(phone))found.set(phone,{name:o.name,address:''})
+  const active=!o.completedAt
+  if(!found.has(phone))found.set(phone,{name:o.name,address:'',active})
   const entry=found.get(phone)
+  if(active&&!entry.active){entry.active=true;entry.name=o.name}
   if(entry.name===o.name&&!entry.address&&o.address)entry.address=o.address
  }
- for(const [phone,entry] of [...found].slice(0,4)){
+ const ranked=[...found].sort((a,b)=>Number(b[1].active)-Number(a[1].active))
+ for(const [phone,entry] of ranked.slice(0,4)){
   const button=document.createElement('button');button.type='button'
   button.textContent=`${entry.name} · ${phone.replace(/^62/,'0')}${entry.address?' — '+entry.address:''}`
   button.onclick=()=>{
@@ -226,7 +229,12 @@ fields.customer.oninput=fields.phone.oninput=suggestCustomers
 function syncHandover(){
  const paid=fields.initialPaid.value==='true'
  $('#payKind').hidden=!paid
+ if(paid&&!fields.method.value){
+  const radio=add.querySelector(`[name=method][value="${rememberedMethod()}"]`)
+  if(radio)radio.checked=true
+ }
  const method=paid?fields.method.value:''
+ if(paid&&knownMethod(method))rememberMethod(method)
  const cash=paid&&method==='Tunai'
  $('#checkoutCash').hidden=!cash
  const deliver=fields.delivery.value==='diantar'
@@ -434,21 +442,43 @@ function notaText(o){
 function readyText(o){
  return `Halo ${o.name}, cucianmu di Bilas Laundry sudah siap ${o.delivery==='diantar'?'diantar':'diambil'}.\nCek status: ${statusURL(o.id)}\nTerima kasih.`
 }
+function formError(message,field){
+ alertBox.textContent=message
+ if(!field)return
+ const scope=field.closest('label')||field,visible=scope.querySelector?.('button.pick')||scope.querySelector?.('input:not([type=hidden])')||field
+ field.setAttribute('aria-invalid','true')
+ const clear=()=>{field.removeAttribute('aria-invalid');field.removeEventListener('input',clear);field.removeEventListener('change',clear)}
+ field.addEventListener('input',clear);field.addEventListener('change',clear)
+ scope.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+ visible.focus({preventScroll:true})
+}
+let invalidNoted=false
+add.addEventListener('invalid',e=>{
+ if(invalidNoted)return
+ invalidNoted=true;setTimeout(()=>{invalidNoted=false})
+ const name=e.target.name,message=name==='customer'?'Isi nama pelanggan.':name==='phone'?'Periksa nomor WhatsApp Indonesia.':name==='weight'||name==='rate'?'Periksa jumlah dan tarif tiap cucian.':name==='pickup'?'Jadwal tidak boleh sebelum hari ini.':name==='address'?'Isi alamat pengantaran.':''
+ if(message)formError(message,e.target)
+},true)
 add.onsubmit=async e=>{
  e.preventDefault();if(!activeCode||pending.has(activeCode))return
  const phone=normalizePhone(fields.phone.value)
- if(!/^628\d{8,11}$/.test(phone)){alertBox.textContent='Periksa nomor WhatsApp Indonesia.';return}
+ if(!/^628\d{8,11}$/.test(phone)){formError('Periksa nomor WhatsApp Indonesia.',fields.phone);return}
  const {lines,total,due}=updateSummary(),pickup=fields.pickup.value||''
- if(lines.some(l=>!Number.isSafeInteger(l.subtotal)||l.subtotal<=0)){alertBox.textContent='Periksa jumlah dan tarif tiap cucian.';return}
- if(pickup&&pickup<todayISO()){alertBox.textContent='Jadwal tidak boleh sebelum hari ini.';return}
+ const bad=lines.findIndex(l=>!Number.isSafeInteger(l.subtotal)||l.subtotal<=0)
+ if(bad>=0){
+  const row=basket.children[bad],weight=row?.querySelector('[name=weight]'),rate=row?.querySelector('[name=rate]')
+  formError('Periksa jumlah dan tarif tiap cucian.',+(weight?.value)>0?(rate||weight):(weight||rate))
+  return
+ }
+ if(pickup&&pickup<todayISO()){formError('Jadwal tidak boleh sebelum hari ini.',fields.pickup);return}
  const address=fields.address.value.trim()
- if(fields.delivery.value==='diantar'&&!address){alertBox.textContent='Isi alamat pengantaran.';fields.address.focus();return}
+ if(fields.delivery.value==='diantar'&&!address){formError('Isi alamat pengantaran.',fields.address);return}
  const paid=fields.initialPaid.value==='true',method=paid?fields.method.value:''
- if(paid&&!method){alertBox.textContent='Pilih metode pembayaran.';add.querySelector('[name=method]')?.focus();return}
+ if(paid&&!method){formError('Pilih metode pembayaran.',add.querySelector('#payKind input[name=method]'));return}
  let cashReceived=0,change=0
  if(paid&&method==='Tunai'){
   const cash=checkoutCash.refresh(total)
-  if(!cash.valid){alertBox.textContent=cash.entered?`Uang diterima masih kurang ${money(total-cash.amount)}.`:'Masukkan nominal uang yang diterima.';fields.received.focus();return}
+  if(!cash.valid){formError(cash.entered?`Uang diterima masih kurang ${money(total-cash.amount)}.`:'Masukkan nominal uang yang diterima.',fields.received);return}
   cashReceived=cash.received;change=cash.change
  }
  const id=activeCode,button=$('#add .primary');button.disabled=true;alertBox.textContent='Menyimpan ke Firebase…'
@@ -674,7 +704,12 @@ function confirmDelete(o){
 function renderList(){
  const archive=inArchive()
  $('#queueTitle').textContent=archive?'Arsip':'Pesanan'
- $('#archiveToggle').textContent=archive?'Kembali':'Arsip'
+ const archiveButton=$('#archiveToggle'),archiveMode=archive?'back':'archive'
+ if(archiveButton.dataset.mode!==archiveMode){
+  archiveButton.dataset.mode=archiveMode
+  archiveButton.innerHTML=`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${archive?'M14 6l-6 6 6 6':'M3 6h18v4H3zM5 10h14v10H5zM9 14h6'}"/></svg><span>${archive?'Kembali':'Arsip'}</span>`
+  archiveButton.setAttribute('aria-pressed',String(archive))
+ }
  $('#queue .workbench').hidden=archive
  syncFilter();syncItem()
  for(const button of document.querySelectorAll('#quickStats button,#count button'))button.setAttribute('aria-pressed',String((button.dataset.quick||button.dataset.filter)===filter.value))
@@ -787,13 +822,26 @@ function renderList(){
    const erase=document.createElement('button');erase.type='button';erase.className='eraseOrder';erase.textContent='Hapus'
    erase.onclick=()=>confirmDelete(o);actions.append(erase)
   }
+  if(!cancelled&&stage==='ready'){
+   const quick=document.createElement('a')
+   quick.className='quickNotify';quick.textContent='Kabari'
+   quick.href=wa(o.phone,readyText(o));quick.target='_blank';quick.rel='noopener'
+   quick.setAttribute('aria-label',`Kabari ${o.name} via WhatsApp bahwa cucian siap ${deliver?'diantar':'diambil'}`)
+   quick.onclick=e=>shareOrderSlip(e,o,readyText(o),quick.href,quick)
+   actions.append(quick)
+  }else if(!cancelled&&stage!=='done'&&!o.paid){
+   const quick=document.createElement('button')
+   quick.type='button';quick.className='quickPay';quick.textContent='Catat bayar'
+   quick.setAttribute('aria-label',`Catat bayar untuk ${o.name}`)
+   quick.onclick=()=>changePayment(o)
+   actions.append(quick)
+  }
   actions.append(see)
   function toggleDetail(){
    extra.hidden=!fold.open
    const open=fold.open
    see.textContent=open?'Tutup':'Rincian'
    see.setAttribute('aria-expanded',String(open))
-   if(open)actions.classList.add('detailOpen');else actions.classList.remove('detailOpen')
   }
   fold.ontoggle=toggleDetail
   card.prepend(fold);card.append(actions)

@@ -186,19 +186,31 @@ function cashHelper({input,quick,change,hint,getTotal,onUpdate}){
  }
  return {refresh,sync,setValue:value=>{input.value=formatMoneyValue(value);return sync()},amount:()=>parseMoney(input.value)}
 }
+const METHOD_KEY='bilas-payment-method'
+const knownMethod=method=>Object.prototype.hasOwnProperty.call(paymentLabels,method)
+function rememberedMethod(){
+ try{const saved=localStorage.getItem(METHOD_KEY);if(knownMethod(saved))return saved}catch(error){}
+ return 'Tunai'
+}
+function rememberMethod(method){
+ if(!knownMethod(method))return
+ try{localStorage.setItem(METHOD_KEY,method)}catch(error){}
+}
 function paymentPicker(total,{initial=''}={}){
+ const chosen=knownMethod(initial)?initial:rememberedMethod()
  const wrap=document.createElement('div');wrap.className='paymentPicker'
- wrap.innerHTML=`<fieldset class="methodChoices"><legend>Metode pembayaran</legend><div class="methodGrid">${Object.keys(paymentLabels).map(method=>`<label class="methodCard"><input type="radio" name="paymentChoice" value="${method}" ${initial===method?'checked':''}><span class="methodIcon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paymentIcons[method]}"/></svg></span><span class="methodText"><b>${paymentLabels[method][0]}</b><small>${paymentLabels[method][1]}</small></span></label>`).join('')}</div></fieldset>
+ wrap.innerHTML=`<fieldset class="methodChoices"><legend>Metode pembayaran</legend><div class="methodGrid">${Object.keys(paymentLabels).map(method=>`<label class="methodCard"><input type="radio" name="paymentChoice" value="${method}" ${chosen===method?'checked':''}><span class="methodIcon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paymentIcons[method]}"/></svg></span><span class="methodText"><b>${paymentLabels[method][0]}</b><small>${paymentLabels[method][1]}</small></span></label>`).join('')}</div></fieldset>
  <div class="cashPanel" hidden><label class="moneyField">Uang diterima<input name="paymentCash" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></label><div class="changeLine"><span>Kembalian</span><output class="changeValue">—</output></div><div class="quickCash" aria-label="Saran uang diterima"></div><p class="cashHint" role="status"></p></div>
  <p class="payHint" role="status"></p>`
  const fieldset=wrap.querySelector('.methodChoices'),cashPanel=wrap.querySelector('.cashPanel'),hint=wrap.querySelector('.payHint')
- let selected=initial,valid=false,value={method:initial}
+ let selected=chosen,valid=false,value={method:chosen}
  const cash=cashHelper({input:wrap.querySelector('[name=paymentCash]'),quick:wrap.querySelector('.quickCash'),change:wrap.querySelector('.changeValue'),hint:wrap.querySelector('.cashHint'),getTotal:()=>total,onUpdate:result=>{
   if(selected==='Tunai'){valid=result.valid;value={method:selected,received:result.received,change:result.change};notify()}
  }})
  function notify(){wrap.dispatchEvent(new Event('paymentchange'))}
  function sync(){
   selected=wrap.querySelector('input[name=paymentChoice]:checked')?.value||''
+  if(selected)rememberMethod(selected)
   cashPanel.hidden=selected!=='Tunai'
   hint.textContent=selected?paymentNotes[selected]:'Pilih salah satu metode pembayaran.'
   if(selected==='Tunai'){const result=cash.sync();valid=result.valid;value={method:selected,received:result.received,change:result.change}}
