@@ -721,14 +721,14 @@ body.staff #sheet.editor .orderEditor .pick{display:flex;justify-content:space-b
  #orders .cardActions:has(.quickPay,.quickNotify) .advance{grid-column:1/-1}
  #orders .cardActions:has(.quickPay,.quickNotify) .see{width:auto}
 }
+#createPage .createFoot{position:sticky;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:7;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border:1px solid #c3d6f0;border-radius:14px;background:#fffffffa;box-shadow:0 12px 30px -14px #163a7099;backdrop-filter:blur(10px)}
+#createPage .createFoot .summaryBox{display:grid;gap:2px;min-width:0}
+#createPage #add :is(input,button.pick,.segments label,#more){scroll-margin-bottom:calc(180px + env(safe-area-inset-bottom,0px))}
 @media(max-width:760px){
- #createPage .createFoot{position:sticky;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:7;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border:1px solid #c3d6f0;border-radius:14px;background:#fffffffa;box-shadow:0 12px 30px -14px #163a7099;backdrop-filter:blur(10px)}
- #createPage .createFoot .summaryBox{display:grid;gap:2px;min-width:0}
  #createPage #sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:14px}
  #createPage #sum strong{font-size:18px}
  #createPage #sum small{width:100%;font-size:12.5px;line-height:1.35}
  #createPage .createFoot .primary{width:auto;min-width:112px;min-height:48px;padding:0 16px;border-radius:12px;font-size:15px}
- #createPage #add :is(input,button.pick,.segments label){scroll-margin-bottom:calc(180px + env(safe-area-inset-bottom,0px))}
 }
 #createPage .saveExtra{color:inherit}#createPage .createFoot .primary{gap:5px}
 #queue #archiveToggle span{color:inherit}
