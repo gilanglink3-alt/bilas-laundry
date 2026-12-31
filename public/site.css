@@ -32,3 +32,16 @@ details{border-bottom:1px solid var(--line)}summary{list-style:none;cursor:point
 #prices{display:flex;align-items:stretch;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;padding-bottom:12px;overscroll-behavior-x:contain;position:relative}.price-card{flex:0 0 calc((100% - 20px)/2);scroll-snap-align:start;display:flex;flex-direction:column}.price-card ul{margin-bottom:16px}.price-card button{margin-top:auto}.price-card li small:empty{display:none}
 @media(max-width:900px){.price-card{flex-basis:100%}.rail{gap:5px}.rail select{padding-inline:6px}}
 @media(prefers-reduced-motion:no-preference){.rail button:active,.price-card button:active{transform:scale(.97)}}
+#faq{grid-template-columns:minmax(0,1fr);gap:20px;scroll-margin-top:96px}
+#faq .crew{display:block;width:min(80%,260px);height:auto;margin:16px auto 0}
+#faq summary{align-items:center;min-height:56px;line-height:1.35;scroll-margin-top:96px}
+#faq summary::-webkit-details-marker{display:none}
+#faq summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+#faq details a{display:inline;min-height:0;padding:0;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+@media(min-width:720px){
+ #faq{grid-template-columns:1fr 1fr;gap:32px}
+ #faq .crew{width:min(94%,440px);margin:32px 0 0}
+}
+@media(min-width:720px) and (min-height:530px){
+ #faq .faqIntro{position:sticky;top:104px}
+}

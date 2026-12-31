@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 260" fill="#17345d" stroke-linecap="round" stroke-linejoin="round">
+<style>
+@keyframes wash{to{transform:rotate(360deg)}}
+@keyframes press{45%,55%{transform:translateX(35px)}}
+@keyframes reach{45%,55%{transform:scaleX(1.76)}}
+@keyframes lift{35%,54%{transform:translateY(-7px)}}
+@keyframes nod{50%{transform:rotate(7deg)}}
+@keyframes mist{0%,65%,100%{opacity:0}25%{opacity:.85}65%{transform:translate(6px,-21px)}}
+@media(prefers-reduced-motion:no-preference){
+ #drum{transform-origin:241px 165px;animation:wash 4.6s linear infinite}
+ #iron{animation:press 3.2s ease-in-out infinite}#arm{transform-origin:68px 133px;animation:reach 3.2s ease-in-out infinite}
+ #towel{animation:lift 4s ease-in-out infinite}
+ #head{transform-origin:84px 100px;animation:nod 3.2s ease-in-out infinite}
+ #steam{animation:mist 1.6s ease-out infinite}
+}
+</style>
+<defs>
+ <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#448cff"/><stop offset="1" stop-color="#1251d8"/></linearGradient>
+ <linearGradient id="metal" x2=".3" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#cee2ff"/></linearGradient>
+ <clipPath id="glass"><circle cx="241" cy="165" r="39"/></clipPath>
+ <g id="face"><rect x="-32" y="-31" width="64" height="59" rx="25" fill="#ffbd88"/><circle cx="-14" cy="8" r="6" fill="#ff966e"/><circle cx="23" cy="7" r="5" fill="#ff966e"/><path d="M-5 1v4m21-4v4M3 13q5 5 10-1" stroke="#182e50" stroke-width="3" fill="none"/></g>
+ <g id="feet"><path d="M-16 0l-3 56M16 0l4 56" stroke="#233f70" stroke-width="23"/><path d="M-29 49h16q16 3 14 15h-33zM11 49h16q16 3 16 15H9z"/><path d="M-32 63h32m10 0h33" stroke="#fff" stroke-width="5"/></g>
+ <g id="shirt"><path d="M-37 62l4-43Q-31-2 0 0q32-2 34 20l4 42Q0 70-37 62" fill="url(#blue)"/><path d="M-13 1Q0 22 13 1" stroke="white" stroke-width="5" fill="none"/><circle cx="14" cy="26" r="9" fill="white"/><path d="M9 26q5 6 10 0" fill="none" stroke="#1257e3" stroke-width="3"/></g>
+</defs>
+<ellipse cx="239" cy="236" rx="226" ry="13" fill="#c6dcfa" opacity=".65"/>
+<path d="M34 193Q1 112 76 89T216 40Q321-8 345 62T450 118L440 220H43Z" fill="#e8f2ff"/>
+<g fill="white" stroke="#a3cbff" stroke-width="2"><circle cx="164" cy="47" r="10"/><circle cx="143" cy="26" r="5"/><circle cx="315" cy="39" r="8"/><circle cx="331" cy="22" r="4"/></g>
+<rect x="173" y="77" width="144" height="157" rx="14" fill="#88afe8"/>
+<rect x="173" y="77" width="135" height="154" rx="13" fill="url(#metal)" stroke="#a3c4f1" stroke-width="2"/>
+<rect x="186" y="89" width="34" height="12" rx="4" fill="#b7d5ff"/><circle cx="242" cy="95" r="9" fill="#729adb"/><circle cx="242" cy="93" r="7" fill="white"/>
+<rect x="264" y="87" width="32" height="15" rx="4"/><path d="M271 94h8m8 0h2" stroke="#6dfadd" stroke-width="3"/>
+<circle cx="241" cy="167" r="53" fill="#aac7ed"/><circle cx="241" cy="165" r="51" fill="white"/><circle cx="241" cy="165" r="45"/>
+<g clip-path="url(#glass)"><g id="drum"><circle cx="241" cy="165" r="40" fill="#225abd"/><path d="M198 159q27-28 51 2t38-20v84h-90" fill="#65d6e1"/><path d="M198 162q22 39 49 13t34 16v23h-85" fill="#fefaff"/><rect x="234" y="129" width="31" height="19" rx="9" fill="#ffab58" transform="rotate(26 250 140)"/></g><path d="M211 159q3-17 21-23" fill="none" stroke="white" opacity=".55" stroke-width="6"/></g>
+<path d="M211 70h60" stroke="#63c9d6" stroke-width="14"/><path d="M215 57h59" stroke="#ffb56b" stroke-width="13"/><path d="M214 44h51" stroke="#70a8fe" stroke-width="13"/><path d="M222 44h36m-32 13h39m-49 13h42" stroke="white" opacity=".6" stroke-width="3"/>
+<use href="#feet" x="83" y="171"/><use href="#shirt" x="83" y="108"/>
+<g id="head"><circle cx="53" cy="54" r="23"/><rect x="45" y="35" width="79" height="80" rx="36"/><use href="#face" transform="translate(91 81) rotate(8)"/><path d="M54 80Q43 34 83 34q45-1 43 45-28-7-36-23-9 20-36 24"/><path d="M71 47q10-6 19-4" fill="none" stroke="#416090" stroke-width="5"/></g>
+<path d="M49 235l103-72m-94 0 93 72" stroke="#446ba0" stroke-width="8"/><rect x="17" y="156" width="184" height="13" rx="6" fill="#143f85"/>
+<path d="M33 156q0-8 10-8h132q16 0 16 11v36h-46v-35H33" fill="#58cdd4"/><path d="M146 186h44" stroke="white" stroke-width="4"/>
+<path id="arm" d="M68 128q0 17 46 2" stroke="#ffb17b" stroke-width="13" fill="none"/>
+<g id="iron"><path d="M95 147l4-24h11q22 0 34 24z" fill="#ff9351"/><path d="M94 148h51" stroke="#244a76" stroke-width="5"/><rect x="103" y="126" width="20" height="9" rx="4" fill="white"/><circle cx="111" cy="124" r="8" fill="#ffbd88"/><path id="steam" d="M137 128q-6-5 0-11t0-11m10 21q-5-4 0-9" fill="none" stroke="#78adde" stroke-width="4"/></g>
+<use href="#feet" transform="translate(387 171) scale(-1 1)"/><use href="#shirt" x="387" y="108"/>
+<g transform="translate(382 81) scale(-1 1)"><rect x="-35" y="-38" width="74" height="57" rx="25"/><use href="#face"/><path d="M-36-21l3 21 12-5 4-16q32 10 52-3v-12h-69"/><path d="M-40-21q-3-40 37-40t39 40" fill="url(#blue)"/><path d="M-4-22q36-10 56 0" stroke="#124abe" stroke-width="10"/><path d="M-1-43q7 8 15 0" stroke="white" stroke-width="4" fill="none"/></g>
+<path d="M364 123q-18 3-23 20m68-20q18 3 23 20" stroke="#2264da" stroke-width="21" fill="none"/>
+<g id="towel">
+ <path d="M341 145q-10 23 15 12m76-12q10 23-15 12" stroke="#f3aa76" stroke-width="15" fill="none"/>
+ <path d="M353 150q33 5 67 0l-2 54h-63Z" fill="#ffab54"/>
+ <path d="M355 158q32 5 63 0" fill="none" stroke="#ea8a3f" stroke-width="3"/>
+ <path d="M355 177q31 5 63 0" fill="none" stroke="#fff6dd" stroke-width="5"/>
+ <path d="M350 152q1-8 8-7l7 3q5 4-3 5l1 8q-12 7-15-2Z" fill="#ffbf8e"/>
+ <path d="M423 152q-1-8-8-7l-7 3q-5 4 3 5l-1 8q12 7 15-2Z" fill="#ffbf8e"/>
+</g>
+<path d="M313 181h136l-10 47q-1 8-11 8h-94q-10 0-11-8Z" fill="url(#blue)"/><path d="M315 182h132" stroke="#78acff" stroke-width="12"/><path d="M337 199l3 21m18-21 2 21m21-21v21m22-21-2 21m23-21-4 21" stroke="#c3e5ff" stroke-width="8"/>
+</svg>
