@@ -384,7 +384,7 @@ function handoverOrder(o){
  }
 }
 function manageOrder(o){
- panel('Kelola · '+o.id,'editor');options.onkeydown=null
+ panel((o.cancelledAt?'Riwayat':'Edit pesanan')+' · '+o.id,'editor');options.onkeydown=null
  const form=document.createElement('form');form.className='orderEditor';options.append(form)
  const history=(o.history||[]).slice().reverse().map(h=>`<div class="change"><b>${esc(h.action)}</b><small>${esc(new Date(h.at).toLocaleString('id-ID'))} · ${esc(h.actor)}</small></div>`).join('')
  form.innerHTML=`<strong>${esc(o.name)} · ${money(o.total)}</strong><details ${o.cancelledAt?'open':''}><summary>Riwayat transaksi</summary>${history||'<p>Belum ada perubahan tercatat.</p>'}</details>`
@@ -690,7 +690,7 @@ function confirmDelete(o){
    const {db,f}=await session
    await f.runTransaction(db,async tx=>{
     const ref=f.doc(db,'orders',o.id),current=(await tx.get(ref)).data()
-    if(!current||current.cancelledAt||current.revision!==o.revision||current.updated!==o.updated||current.total!==o.total||current.paid!==o.paid||stageName(stageState(current))!=='done')throw Error('Data berubah. Buka kembali nota dari arsip.')
+     if(!current||current.cancelledAt||current.revision!==o.revision||current.updated!==o.updated||current.total!==o.total||current.paid!==o.paid||current.step!==o.step||current.created!==o.created)throw Error('Data berubah. Buka kembali rincian pesanan.')
     tx.delete(f.doc(db,'tracking',o.id));tx.delete(ref)
    })
    if(options.contains(erase))sheet.close()
@@ -756,13 +756,12 @@ function renderList(){
   const contact=card.querySelector('.contact'),view=card.querySelector('.tracking'),send=card.querySelector('.tools a')
   contact.href=wa(o.phone,`Halo ${o.name}, saya dari Bilas Laundry. Mengenai pesanan ${o.id}, `)
   view.href='cek.html#'+o.id;view.title='Buka halaman status pelanggan'
-  const manage=document.createElement('button');manage.type='button';manage.className='manage';manage.textContent='Kelola';manage.onclick=()=>manageOrder(o)
+   const manage=document.createElement('button');manage.type='button';manage.className='manage';manage.textContent=cancelled?'Riwayat':'Edit pesanan';manage.onclick=()=>manageOrder(o)
   if(cancelled){
    view.removeAttribute('href');view.textContent=o.id;contact.remove();card.querySelector('.stageControl').innerHTML='<span class="cancelledNote">Dibatalkan</span>'
    card.querySelector('.orderActions').replaceChildren(manage);card.querySelector('.bill small').textContent='Dibatalkan'
    card.querySelector('.detail small').textContent=o.reason||'Pesanan dibatalkan';card.querySelector('.destination')?.remove()
   }else{
-   if(!o.paid)card.querySelector('.phoneRow').append(manage)
    const isReady=state===flow.length-2,msg=isReady?readyText(o):notaText(o),sendURL=wa(o.phone,msg)
    const receipt=card.querySelector('.receiptLink')
    receipt.insertAdjacentHTML('afterbegin',actionIcon('M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 8h6M9 12h5'))
@@ -771,12 +770,12 @@ function renderList(){
    send.title=isReady?`Kabari siap ${deliver?'diantar':'diambil'} + struk via WhatsApp`:'Kirim nota + struk via WhatsApp'
    send.setAttribute('aria-label',send.title)
    send.href=sendURL;send.onclick=e=>shareOrderSlip(e,o,msg,sendURL,send)
-   if(o.paid)card.querySelector('.tools').append(manage)
-   else{
+    if(!o.paid){
     const pay=document.createElement('button');pay.type='button';pay.className='settle';pay.textContent='Catat bayar'
     pay.insertAdjacentHTML('afterbegin',actionIcon('M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6'))
-    pay.onclick=()=>changePayment(o);card.querySelector('.tools').append(pay)
-   }
+     pay.onclick=()=>changePayment(o);card.querySelector('.tools').append(pay)
+    }
+    card.querySelector('.orderActions').append(manage)
    const select=card.querySelector('select');flow.forEach((x,i)=>select.add(new Option(x,i)));select.value=String(state)
    select.onchange=async()=>{
     select.disabled=true;note.textContent='Menyimpan status…'
@@ -817,10 +816,13 @@ function renderList(){
     advance.innerHTML=`<span class="advanceCopy"><small>Tahap ${state+1}/${flow.length} · ${esc(flow[state])}</small><span>Lanjut ke ${esc(flow[state+1]||'Selesai')}</span></span><span class="advanceArrow" aria-hidden="true">→</span>`
     advance.onclick=()=>advanceOrder(o,advance)
    }
-   actions.append(advance)
-  }else if(archive&&!cancelled&&stage==='done'){
-   const erase=document.createElement('button');erase.type='button';erase.className='eraseOrder';erase.textContent='Hapus'
-   erase.onclick=()=>confirmDelete(o);actions.append(erase)
+    actions.append(advance)
+   }
+   if(!cancelled&&(advance||archive)){
+    const erase=document.createElement('button');erase.type='button';erase.className='eraseOrder';erase.textContent='Hapus'
+    erase.onclick=()=>confirmDelete(o)
+    if(advance)extra.querySelector('.orderActions').append(erase)
+    else actions.append(erase)
   }
   if(!cancelled&&stage==='ready'){
    const quick=document.createElement('a')

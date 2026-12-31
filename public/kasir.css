@@ -732,4 +732,7 @@ body.staff #sheet.editor .orderEditor .pick{display:flex;justify-content:space-b
 }
 #createPage .saveExtra{color:inherit}#createPage .createFoot .primary{gap:5px}
 #queue #archiveToggle span{color:inherit}
+#queue #orders .extra .orderActions:has(.eraseOrder){grid-template-columns:repeat(2,minmax(0,1fr))}
+#queue #orders .extra .orderActions:has(.eraseOrder) .settle{grid-column:1/-1}
+#queue #orders .extra .orderActions .eraseOrder{color:#b42318;border-color:#fccac5}
 @media(max-width:600px){#createPage .createFoot{bottom:calc(88px + env(safe-area-inset-bottom,0px))}.saveExtra{display:none}}
