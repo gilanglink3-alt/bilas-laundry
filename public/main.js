@@ -148,7 +148,15 @@ async function profile(){
  renderPrices()
  const addr=$('#address'),hours=$('#hours')
  if(info?.address&&addr){addr.textContent=info.address;addr.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(info.address)}
- if(info?.hours&&hours)hours.textContent=info.hours
+ if(info&&hours){
+  const {closedDays,closedDates}=storeClosures(info)
+  const text=info.hours||hours.textContent
+  hours.textContent=closedDays.length||closedDates.length?text.replace(/\bsetiap hari\b[ ,:]*/i,'').trim():text
+  const extra=[]
+  if(closedDays.length)extra.push('Libur setiap '+closedDays.map(i=>weekNames[i]).join(', '))
+  if(closedDates.length)extra.push('Libur tanggal '+closedDates.map(d=>new Date(d+'T12:00').toLocaleDateString('id-ID',{dateStyle:'medium'})).join(', '))
+  for(const line of extra)hours.append(document.createElement('br'),line)
+ }
 }
 renderPrices();profile().catch(()=>{})
 if($('#order')){

@@ -39,7 +39,11 @@
 <div id="sections"><button data-part="rates">Tarif</button><button data-part="profile">Profil</button><button data-part="qr">QRIS</button></div>
 <section id="merchant"><h3>QRIS pada struk</h3><p>Unggah QRIS statis GoPay Merchant milik gerai. Tersimpan di browser ini saja. Cek pembayaran di GoPay sebelum menandai lunas.</p><p id="merchantName"></p>
 <input hidden id="uploadQR" type="file" accept="image/png,image/jpeg,image/webp"><button id="chooseQR">Pilih gambar QRIS</button> <button hidden id="forgetQR">Hapus QRIS</button><p id="qrMessage" role="status"></p><button class="primary" hidden id="activateQR">Gunakan untuk struk</button></section>
-<form id="store"><div class="pair"><h3>Informasi untuk pelanggan</h3><label>Alamat gerai<input name="address" maxlength="220"></label><label>Jam buka<input name="hours" maxlength="100" placeholder="08.00 – 20.00"></label></div><label>Kategori layanan<select id="rateGroup"></select></label><div id="rates"></div><button class="primary">Simpan perubahan</button></form></section>
+<form id="store"><div class="pair"><h3>Informasi untuk pelanggan</h3><label>Alamat gerai<input name="address" maxlength="220"></label><label>Jam buka<input name="hours" maxlength="100" placeholder="08.00 – 20.00"></label>
+<div id="closures"><h3>Hari libur</h3><p>Pilih hari tutup setiap minggu. Estimasi selesai akan melewati hari libur.</p>
+<div id="weeklyOff" role="group" aria-label="Hari libur mingguan"></div>
+<label>Libur tanggal khusus<input type="date" name="holiday"></label><div id="specialOff"></div><p id="closureNote" role="status"></p></div>
+</div><label>Kategori layanan<select id="rateGroup"></select></label><div id="rates"></div><button class="primary">Simpan perubahan</button></form></section>
 
 <section id="queue">
 <div class="pageHead"><h2 id="queueTitle">Pesanan</h2><div class="queueTools"><small id="resultCount" role="status"></small><button type="button" id="archiveToggle" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18v4H3zM5 10h14v10H5zM9 14h6"/></svg><span>Arsip</span></button></div></div>

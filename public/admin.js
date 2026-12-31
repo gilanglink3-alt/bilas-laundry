@@ -5,6 +5,15 @@ const pad=n=>String(n).padStart(2,'0')
 const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
 const todayISO=()=>iso(new Date())
 const addDays=(v,n)=>{const d=new Date(v+'T12:00');d.setDate(d.getDate()+n);return iso(d)}
+let closures=storeClosures()
+function workingDue(day,n){
+ const remaining=Math.min(30,Math.max(1,Math.round(n)||1))
+ for(let count=0;count<remaining;){
+  day=addDays(day,1)
+  if(!closures.closedDays.includes(new Date(day+'T12:00').getDay())&&!closures.closedDates.includes(day))count++
+ }
+ return day
+}
 const fmtDay=v=>v?new Date(v+'T12:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):''
 const session=Promise.all([connect(),sdk('auth')]).then(async ([data,a])=>{
  const auth=a.initializeAuth(data.instance,{persistence:a.browserSessionPersistence})
@@ -99,6 +108,28 @@ function settingsPart(part){
 }
 for(const b of $('#sections').children)b.onclick=()=>settingsPart(b.dataset.part)
 settingsPart('rates')
+const weeklyOff=$('#weeklyOff'),specialOff=$('#specialOff'),closureNote=$('#closureNote')
+function renderClosures(){
+ weeklyOff.replaceChildren();specialOff.replaceChildren();closureNote.textContent=''
+ for(const i of [1,2,3,4,5,6,0]){
+  const b=document.createElement('button');b.type='button';b.value=i;b.textContent=weekNames[i]
+  b.setAttribute('aria-pressed',String(closures.closedDays.includes(i)))
+  b.onclick=()=>{
+   const selected=b.getAttribute('aria-pressed')==='true'
+   if(!selected&&weeklyOff.querySelectorAll('[aria-pressed=true]').length===6){closureNote.textContent='Sisakan minimal satu hari buka.';return}
+   b.setAttribute('aria-pressed',String(!selected));closureNote.textContent=''
+  }
+  weeklyOff.append(b)
+ }
+ closures.closedDates.forEach(addHoliday)
+}
+function addHoliday(day){
+ if([...specialOff.children].some(b=>b.value===day)){closureNote.textContent='Tanggal ini sudah ditambahkan.';return}
+ const b=document.createElement('button');b.type='button';b.value=day;b.textContent=fmtDay(day)+' ×'
+ b.setAttribute('aria-label','Hapus libur '+fmtDay(day));b.onclick=()=>{b.remove();closureNote.textContent=''}
+ specialOff.append(b);closureNote.textContent=''
+}
+calendar(store.elements.holiday,null,addHoliday)
 store.addEventListener('invalid',e=>settingsPart(e.target.closest('.pair')?'profile':'rates'),true)
 suggest.onclick=()=>{
  if(suggestedRates.length!==services.length)return
@@ -120,6 +151,7 @@ async function loadProfile(){
   const data=(await f.getDoc(f.doc(db,'store','public'))).data()||{}
   rates=services.map((s,i)=>Number(data.rates?.[i])||0)
   days=services.map((s,i)=>Number(data.days?.[i])||s.days)
+  closures=storeClosures(data);renderClosures()
   for(const key of ['address','hours'])store.elements[key].value=store.elements[key].defaultValue=data[key]||''
   services.forEach((s,i)=>{store.elements['rate'+i].value=rates[i]?rates[i].toLocaleString('id-ID'):'';store.elements['days'+i].value=Number(data.days?.[i])||''})
   suggest.hidden=rates.every(Boolean)
@@ -132,10 +164,12 @@ store.onsubmit=async e=>{
  const nextRates=services.map((s,i)=>parseMoney(el['rate'+i].value)||0)
  const nextDays=services.map((s,i)=>Math.max(1,Math.min(30,Math.round(Number(el['days'+i].value))||s.days)))
  const changes={rates:nextRates}
+ const nextClosures=storeClosures({closedDays:[...weeklyOff.querySelectorAll('[aria-pressed=true]')].map(b=>+b.value),closedDates:[...specialOff.children].map(b=>b.value)})
+ for(const key of ['closedDays','closedDates'])if(nextClosures[key].join()!==closures[key].join())changes[key]=nextClosures[key]
  if(el.address.value!==el.address.defaultValue)changes.address=el.address.value.trim()
  if(el.hours.value!==el.hours.defaultValue)changes.hours=el.hours.value.trim()
  if(nextDays.some((v,i)=>v!==days[i]))changes.days=nextDays
- try{await f.setDoc(f.doc(db,'store','public'),changes,{merge:true});rates=nextRates;days=nextDays;for(const key of ['address','hours'])el[key].defaultValue=el[key].value;note.textContent='Pengaturan tersimpan.';navigate('queue');resetSuggestions();if(location.hash==='#tarif')history.replaceState(null,'',location.pathname)}
+ try{await f.setDoc(f.doc(db,'store','public'),changes,{merge:true});rates=nextRates;days=nextDays;closures=nextClosures;for(const key of ['address','hours'])el[key].defaultValue=el[key].value;note.textContent='Pengaturan tersimpan.';navigate('queue');resetSuggestions();if(location.hash==='#tarif')history.replaceState(null,'',location.pathname)}
  catch{note.textContent='Pengaturan gagal disimpan.'}
 }
 function resetSuggestions(){
@@ -275,7 +309,7 @@ function updateSummary(){
   row.querySelector('.subtotal').textContent=subtotal>0?money(subtotal):'—'
   return {service,weight,rate,subtotal}
  })
- const total=lines.reduce((sum,l)=>sum+l.subtotal,0),due=addDays(todayISO(),Math.max(...lines.map(l=>estDays(l.service))))
+ const total=lines.reduce((sum,l)=>sum+l.subtotal,0),due=workingDue(todayISO(),Math.max(...lines.map(l=>estDays(l.service))))
  summaryTotal=total
  $('#sum').innerHTML=`<span>${lines.length} layanan</span><strong>Total: ${total?money(total):'—'}</strong><small>Estimasi selesai: ${fmtDay(due)}</small>`
  checkoutCash.refresh(total)

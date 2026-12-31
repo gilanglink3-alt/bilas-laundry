@@ -732,6 +732,14 @@ body.staff #sheet.editor .orderEditor .pick{display:flex;justify-content:space-b
 }
 #createPage .saveExtra{color:inherit}#createPage .createFoot .primary{gap:5px}
 #queue #archiveToggle span{color:inherit}
+#closures{grid-column:1/-1;min-width:0;padding-top:16px;border-top:1px solid var(--line)}
+#closures p{font-size:14px;line-height:1.5;margin:4px 0}
+#weeklyOff,#specialOff{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}
+#specialOff:empty,#closureNote:empty{display:none}
+#settings #closures :is(#weeklyOff,#specialOff) button{min-height:44px;padding:0 12px;border:1px solid #a5b9d0;border-radius:9px;background:white;color:var(--ink);font-size:14px;cursor:pointer}
+#settings #closures #weeklyOff button[aria-pressed=true]{background:var(--blue);color:white;border-color:var(--blue)}
+#weeklyOff button{flex:1 0 72px}
+#closures .pick{max-width:340px}
 #queue #orders .extra .orderActions:has(.eraseOrder){grid-template-columns:repeat(2,minmax(0,1fr))}
 #queue #orders .extra .orderActions:has(.eraseOrder) .settle{grid-column:1/-1}
 #queue #orders .extra .orderActions .eraseOrder{color:#b42318;border-color:#fccac5}

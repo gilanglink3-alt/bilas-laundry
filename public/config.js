@@ -6,6 +6,13 @@ const firebaseConfig = {
 const $=s=>document.querySelector(s)
 const wa=(n,text)=>`https://wa.me/${n}?text=${encodeURIComponent(text)}`
 const sdk=name=>import(`https://www.gstatic.com/firebasejs/13.5.1/firebase-${name}.js`)
+const weekNames=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu']
+function storeClosures(info={}){
+ const weekly=[1,2,3,4,5,6,0].filter(i=>Array.isArray(info.closedDays)&&info.closedDays.includes(i))
+ const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jakarta'})
+ const dates=Array.isArray(info.closedDates)?info.closedDates.filter(d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&d>=today):[]
+ return {closedDays:weekly.length<7?weekly:[],closedDates:[...new Set(dates)].sort()}
+}
 async function connect(){
  const [app,f]=await Promise.all([sdk('app'),sdk('firestore')]);const instance=app.initializeApp(firebaseConfig)
  return {instance,f,db:f.getFirestore(instance)}
