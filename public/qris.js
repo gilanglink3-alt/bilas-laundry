@@ -43,8 +43,10 @@ async function paymentQR(total){
 function describeQR(){
  try{
   const raw=localStorage.getItem(merchantKey);$('#forgetQR').hidden=!raw
-  $('#merchantName').textContent=raw?'Aktif: '+merchantData(raw).get('59'):'Belum ada QRIS.'
- }catch{$('#merchantName').textContent='QRIS tidak tersedia di browser ini.'}
+  const nameEl=$('#merchantName')
+  nameEl.textContent=raw?'Aktif: '+merchantData(raw).get('59'):'Belum ada QRIS.'
+  nameEl.dataset.state=raw?'active':'idle'
+ }catch{const nameEl=$('#merchantName');nameEl.textContent='QRIS tidak tersedia di browser ini.';nameEl.dataset.state='error'}
 }
 describeQR()
 $('#chooseQR').onclick=()=>upload.click()

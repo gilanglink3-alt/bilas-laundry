@@ -73,7 +73,14 @@ for(const modeButton of $('#statModes').children)modeButton.onclick=()=>{
  for(const b of $('#statModes').children)b.setAttribute('aria-pressed',String(b===modeButton))
  for(const b of quickStats.children)b.hidden=b.dataset.group!==mode
 }
- $('#rates').innerHTML=services.map((s,i)=>`<fieldset><legend>${s.treatment}</legend><label>Tarif per ${s.unit}<input type="text" inputmode="numeric" name="rate${i}" placeholder="Tanya via WA"></label><label>Durasi (hari)<input type="number" inputmode="numeric" name="days${i}" min="1" max="30" step="1" placeholder="${s.days}"></label></fieldset>`).join('')
+ const rateGlyph=s=>{
+  const t=s.treatment.toLowerCase()
+  if(t.includes('ekspres'))return '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 1M9 3h6M18 6l1.5 1.5"/></svg>'
+  if(t.includes('setrika')&&!t.includes('cuci'))return '<svg viewBox="0 0 24 24"><path d="M4 17h16l-2-5a4 4 0 0 0-4-3H8L5 14v3ZM8 9V6h6a4 4 0 0 1 4 4"/></svg>'
+  if(t.includes('cuci')||t.includes('lipat'))return '<svg viewBox="0 0 24 24"><path d="M8 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4-3-2 2h-4L8 4Z"/></svg>'
+  return '<svg viewBox="0 0 24 24"><path d="M4 8h16v11H4zM8 8V5h8v3M8 12h8M8 16h5"/></svg>'
+ }
+ $('#rates').innerHTML=services.map((s,i)=>`<fieldset class="rateCard"><legend><span class="rateIcon" aria-hidden="true">${rateGlyph(s)}</span><span class="rateName">${s.treatment}</span></legend><div class="rateFields"><label><span>Tarif per ${s.unit}</span><span class="moneyField"><i>Rp</i><input type="text" inputmode="numeric" name="rate${i}" placeholder="Tanya via WA" aria-label="Tarif ${s.name} per ${s.unit}"></span></label><label><span>Durasi (hari)</span><input type="number" inputmode="numeric" name="days${i}" min="1" max="30" step="1" placeholder="${s.days}" aria-label="Durasi ${s.name} dalam hari"></label></div></fieldset>`).join('')
  $('#rates').oninput=e=>{
   const field=e.target
   if(!field.name.startsWith('rate'))return
@@ -99,7 +106,9 @@ filterToggle.onclick=()=>filterToggle.setAttribute('aria-expanded',String(filter
 $('#search').placeholder='Nama, WA, nota'
 const suggestedRates=[8000,10000,6000,12000,15000,35000,50000,20000,30000,15000,22000,35000,50000,30000,45000,10000,20000,35000,25000,12000,15000]
 const suggest=document.createElement('button')
-suggest.type='button';suggest.textContent='Isi tarif kosong dengan harga usulan';suggest.disabled=true
+ suggest.type='button';suggest.disabled=true
+ suggest.className='suggestRates'
+ suggest.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg><span>Isi tarif kosong dengan harga usulan</span>'
 $('#rates').after(suggest)
 function settingsPart(part){
  for(const b of $('#sections').children)b.setAttribute('aria-pressed',String(b.dataset.part===part))
@@ -139,7 +148,7 @@ suggest.onclick=()=>{
  })
  rateGroup.closest('label').hidden=true
  for(const [i,row] of [...$('#rates').children].entries()){
-  row.hidden=false;row.querySelector('legend').textContent=services[i].name
+  row.hidden=false;row.querySelector('.rateName').textContent=services[i].name
  }
  suggest.hidden=true
  note.textContent='Cek tarif usulan. Tekan Simpan perubahan di bawah untuk menerbitkan harga.'
@@ -182,7 +191,7 @@ store.onsubmit=async e=>{
 }
 function resetSuggestions(){
  suggest.hidden=rates.every(Boolean);rateGroup.closest('label').hidden=false
- Array.from($('#rates').children).forEach((row,i)=>row.querySelector('legend').textContent=services[i].treatment)
+ Array.from($('#rates').children).forEach((row,i)=>row.querySelector('.rateName').textContent=services[i].treatment)
  showRates()
 }
 function clearDesk(){
@@ -598,7 +607,7 @@ function drawReport(){
  $('#tileCount').textContent=`${info.today.length} nota lunas`
  $('#tileDebt').textContent=`${info.outstanding.length} nota belum lunas`
  $('#tileDue').textContent=money(info.outstandingTotal)
- $('#cashNow').innerHTML=`<button type="button" data-report="paidToday" aria-pressed="${reportMode==='paidToday'}"><span>Masuk hari ini</span><strong>${money(info.totalToday)}</strong><small>${info.today.length} nota lunas</small></button><button type="button" data-report="piutang" aria-pressed="${reportMode==='piutang'}"><span>Belum lunas</span><strong>${money(info.outstandingTotal)}</strong><small>${info.outstanding.length} nota seluruh periode</small></button>`
+ $('#cashNow').innerHTML=`<button type="button" data-report="paidToday" aria-pressed="${reportMode==='paidToday'}"><svg class="cashGlyph" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 20h14"/></svg><span>Masuk hari ini</span><strong>${money(info.totalToday)}</strong><small>${info.today.length} nota lunas</small></button><button type="button" data-report="piutang" aria-pressed="${reportMode==='piutang'}"><svg class="cashGlyph" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Belum lunas</span><strong>${money(info.outstandingTotal)}</strong><small>${info.outstanding.length} nota seluruh periode</small></button>`
  $('#cashNow').onclick=e=>{const report=e.target.closest('[data-report]')?.dataset.report;if(!report)return;reportMode=reportMode===report?'all':report;drawReport()}
  $('#payMix').innerHTML=paymentMethods.map(method=>`<button type="button" data-method="${method}" aria-pressed="${reportMode==='method:'+method}"><span>${method} hari ini</span><strong>${money(info.methods[method])}</strong><small>${info.counts[method]} nota</small></button>`).join('')+(info.methods.Lainnya?`<div class="payOther"><span>Tanpa metode</span><strong>${money(info.methods.Lainnya)}</strong><small>${info.counts.Lainnya} nota</small></div>`:'')
  $('#payMix').onclick=e=>{const method=e.target.closest('button[data-method]')?.dataset.method;if(!method)return;const mode='method:'+method;reportMode=reportMode===mode?'all':mode;drawReport()}
@@ -647,6 +656,7 @@ function plot(){
  })
  const max=Math.max(...points.map(d=>d.value)),sum=points.reduce((a,d)=>a+d.value,0)
  $('#tilePeriod').textContent=`${n} hari terakhir`
+ $('#tileGraphTotal').textContent=money(sum)
  $('#tileTrend').innerHTML=points.map(({value})=>`<i style="height:${max?value/max*100:0}%"></i>`).join('')
  const trend=$('#trend'),selected=trend.querySelector('[aria-pressed=true]')?.dataset.day
  const current=points.some(p=>p.day===selected)?selected:points[n-1].day

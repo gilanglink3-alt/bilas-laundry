@@ -1,0 +1,343 @@
+/* Clear Day: Laporan and Gerai workspace */
+body.staff{
+ --manage-surface:#fff;
+ --manage-line:#dbe4f0;
+ --manage-soft:#f4f8fe;
+ --manage-tint:#eef4ff;
+ --manage-field:#bfd0e4;
+ --manage-hover:#9db9ed;
+ --manage-text:#314b6d;
+ --manage-muted:#405873;
+ --manage-faint:#eef2f8;
+ --manage-ok:#0a6242;
+ --manage-warn:#8a4505;
+ --manage-danger:#9b2e24;
+ --manage-shadow:0 1px 2px #1024430a;
+}
+#desk #laporan,#desk #settings{max-width:1000px;margin-inline:auto}
+#desk #laporan [hidden],#desk #settings [hidden]{display:none!important}
+#laporan .manageHead,#settings .manageHead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;margin:0 0 18px}
+#laporan .manageHead h2,#settings .manageHead h2{font:600 30px/1.15 Figtree,Arial,sans-serif;letter-spacing:-.03em;margin:0 0 4px}
+#desk .pageSub{margin:0;max-width:58ch;color:var(--manage-muted);font:400 14px/1.45 Inter,Arial,sans-serif}
+.dateStamp{display:inline-flex;align-items:center;min-height:36px;padding:0 13px;border:1px solid var(--manage-line);border-radius:999px;background:var(--manage-surface);color:var(--manage-muted);font:500 13px Inter,Arial,sans-serif;font-variant-numeric:tabular-nums}
+.dateStamp:empty{display:none}
+#desk .surfaceCard{padding:20px 22px;border:1px solid var(--manage-line);border-radius:16px;background:var(--manage-surface);box-shadow:var(--manage-shadow)}
+#desk .sectionHead{display:flex;align-items:flex-start;gap:12px;min-width:0}
+#desk .sectionHead .sectionIcon{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--manage-tint);color:var(--blue)}
+#desk .sectionHead .sectionIcon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#desk .sectionHead h3{margin:1px 0 3px;color:var(--ink);font:600 17px/1.25 Figtree,Arial,sans-serif;letter-spacing:-.02em}
+#desk .sectionHead p{margin:0;color:var(--manage-muted);font:400 13px/1.45 Inter,Arial,sans-serif}
+#desk :is(#reportTabs button,#sections button,#merchant button,#store button,.pick):focus-visible{outline:3px solid var(--manage-focus);outline-offset:2px}
+
+/* Report summary tabs */
+#desk #reportTabs{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-areas:"sales payments" "sales charts";gap:12px;margin:0 0 16px;padding:0;border:0;background:none}
+#desk #reportTabs button{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:12px;min-width:0;min-height:108px;padding:16px 18px;border:1px solid var(--manage-line);border-radius:16px;background:var(--manage-surface);color:var(--ink);text-align:left;font:inherit;cursor:pointer;box-shadow:var(--manage-shadow);transition:transform 150ms ease,border-color 150ms ease,background 150ms ease,box-shadow 150ms ease}
+#desk #reportTabs button[data-pane=sales]{grid-area:sales;min-height:228px;padding:20px}
+#desk #reportTabs button[data-pane=payments]{grid-area:payments}
+#desk #reportTabs button[data-pane=charts]{grid-area:charts}
+#desk #reportTabs button:hover{border-color:var(--manage-hover);transform:translateY(-1px);box-shadow:0 8px 20px -14px #163a7055}
+#desk #reportTabs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 12px 26px -18px #1257e3}
+#reportTabs .tabTop{display:flex;align-items:center;gap:10px;min-width:0}
+#reportTabs .tabIcon{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--manage-tint);color:var(--blue)}
+#reportTabs .tabIcon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#reportTabs button[aria-pressed=true] .tabIcon{background:#ffffff26;color:#fff}
+#reportTabs .tabName{font:600 15px/1.2 Figtree,Arial,sans-serif;letter-spacing:-.01em;color:inherit}
+#reportTabs .tileData{display:flex;flex-direction:column;gap:3px;min-width:0;letter-spacing:normal}
+#reportTabs .tileData small{display:block;color:var(--manage-muted);font:500 12px/1.35 Inter,Arial,sans-serif}
+#reportTabs .tileData strong{display:block;color:var(--ink);font:600 clamp(20px,2vw,26px)/1.1 Inter,Arial,sans-serif;letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#reportTabs [data-pane=sales] .tileData strong{color:var(--blue);font-size:clamp(32px,4vw,44px);margin:2px 0 5px}
+#reportTabs [data-pane=charts] .tileData strong{font-size:20px}
+#reportTabs [data-pane=sales] .tileData small:first-child{font-weight:600;color:var(--manage-text)}
+#reportTabs button[aria-pressed=true] :is(.tileData small,.tileData strong,.tileData *,.tileData){color:#fff}
+#reportTabs button[aria-pressed=true] .tileData small:first-child{color:#dbe8ff}
+#tileTrend{display:flex;align-items:end;gap:4px;height:26px;margin-top:2px;color:var(--blue)}
+#reportTabs button[aria-pressed=true] #tileTrend{color:#fff}
+#tileTrend i{flex:1;min-width:2px;min-height:1px;border-radius:3px 3px 0 0;background:currentColor}
+
+/* Laporan omzet */
+#laporan .reportPane{min-width:0}
+#laporan .reportPane[hidden]{display:none!important}
+#laporan .reportPane+[hidden]{margin:0}
+#profit .profitBar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+#profit .profitBar>button{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:44px;padding:0 16px;margin:0;border:0;border-radius:10px;background:var(--blue);color:#fff;font:600 14px Inter,Arial,sans-serif;cursor:pointer;box-shadow:0 8px 18px -14px #1257e3;transition:background 140ms ease,transform 120ms ease}
+#profit .profitBar>button:hover{background:#0c47c4}
+#profit .profitBar>button:active{transform:scale(.98)}
+#profit .profitBar>button:disabled{opacity:.5;cursor:default}
+#profit .profitBar>button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#profit .profitFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px;padding:12px;border:1px solid var(--manage-line);border-radius:12px;background:var(--manage-soft)}
+#profit .profitFilters label{display:flex;flex-direction:column;gap:5px;min-width:0;margin:0;color:var(--manage-muted);font:600 12px Inter,Arial,sans-serif}
+#profit .profitFilters .pick{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;min-height:44px;margin:0;padding:0 11px;border:1px solid #c7d5e8;border-radius:10px;background:var(--manage-surface);color:var(--ink);font:500 14px Inter,Arial,sans-serif;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#profit .profitFilters .pick:after{flex:none}
+#profit .profitFilters .pick:hover{border-color:var(--manage-hover);background:#fff}
+#profitResult>p:first-child{margin:0 0 8px;color:var(--ink);font:500 13px Inter,Arial,sans-serif}
+#profitResult>p:not(:first-child){margin:8px 0;color:var(--manage-muted);font:400 14px/1.5 Inter,Arial,sans-serif}
+#profitResult>p.profitWarn{padding:10px 12px;border-radius:10px;background:#fff5e6;color:var(--manage-warn);font-size:13px}
+#profitResult table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;margin:0;border:1px solid var(--manage-line);border-radius:12px;overflow:hidden}
+#profitResult thead{position:static;background:var(--manage-soft);color:var(--manage-muted)}
+#profitResult th{padding:11px 14px;border-bottom:1px solid var(--manage-line);color:var(--manage-text);font:600 12px Inter,Arial,sans-serif;text-align:left}
+#profitResult th:first-child{width:46%}
+#profitResult th:nth-child(2){width:22%}
+#profitResult th:last-child{width:32%}
+#profitResult td{padding:12px 14px;border-top:1px solid var(--manage-faint);color:var(--ink);font:500 14px/1.4 Inter,Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#profitResult tbody tr:first-child td{border-top:0;background:var(--manage-tint);color:var(--ink);font-weight:600}
+#profitResult tbody tr:first-child td:last-child{color:var(--blue)}
+#profitResult [data-col=Pesanan],#profitResult th:nth-child(2){text-align:center}
+#profitResult [data-col=Omzet],#profitResult th:last-child{text-align:right}
+#profitResult td:first-child,#profitResult th:first-child{padding-left:16px}
+#profitResult td:last-child,#profitResult th:last-child{padding-right:16px}
+
+/* Pembayaran */
+#payments #cashNow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 14px;background:none;border-radius:0;overflow:visible}
+#payments #cashNow button{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label icon" "amount icon" "sub icon";align-items:center;gap:2px 10px;min-width:0;padding:16px 18px;border:1px solid var(--manage-line);border-radius:16px;background:var(--manage-surface);color:var(--manage-muted);text-align:left;cursor:pointer;box-shadow:var(--manage-shadow);transition:border-color 150ms ease,background 150ms ease,box-shadow 150ms ease}
+#payments #cashNow button+button{border-left:1px solid var(--manage-line)}
+#payments #cashNow button:hover{border-color:var(--manage-hover)}
+#payments #cashNow button[aria-pressed=true]{border-color:var(--blue);background:var(--manage-soft);box-shadow:0 0 0 1px var(--blue) inset}
+#cashNow .cashGlyph{grid-area:icon;width:36px;height:36px;padding:9px;border-radius:11px;background:var(--manage-tint);color:var(--blue);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#cashNow button span{grid-area:label;color:var(--manage-muted);font:600 13px Inter,Arial,sans-serif}
+#cashNow strong{grid-area:amount;color:var(--ink);font:600 clamp(20px,2.4vw,27px)/1.15 Inter,Arial,sans-serif;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#cashNow button[data-report=paidToday] strong{color:var(--blue)}
+#cashNow small{grid-area:sub;color:var(--manage-muted);font:400 12px/1.35 Inter,Arial,sans-serif}
+#payments .payMixCard{margin:0 0 18px}
+#payments .payMix{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+#payments .payMix button,#payments .payMix .payOther{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:96px;padding:12px 14px;border:1px solid var(--manage-line);border-radius:12px;background:var(--manage-soft);color:var(--manage-muted);text-align:left;cursor:pointer;transition:border-color 150ms ease,background 150ms ease,box-shadow 150ms ease}
+#payments .payMix button:hover{border-color:var(--manage-hover);background:#fff}
+#payments .payMix button[aria-pressed=true]{border-color:var(--blue);background:var(--manage-tint);box-shadow:0 0 0 1px var(--blue) inset}
+#payments .payMix span{color:var(--manage-muted);font:500 12px Inter,Arial,sans-serif}
+#payments .payMix strong{color:var(--ink);font:600 18px/1.2 Inter,Arial,sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#payments .payMix small{color:var(--manage-muted);font:400 12px Inter,Arial,sans-serif}
+#payments .payMix .payOther{cursor:default;border-style:dashed}
+#payments .ledgerHead{margin:6px 2px 10px}
+#payments #laporanIsi{min-width:0}
+#payments .ledgerSummary{margin:0 2px 10px;color:var(--manage-muted);font:500 13px Inter,Arial,sans-serif}
+#payments .ledgerSummary strong{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+#payments .emptyNote{margin:0;padding:18px;border:1px dashed #b9cbe4;border-radius:14px;background:var(--manage-surface);color:var(--manage-muted);font:400 14px/1.5 Inter,Arial,sans-serif;text-align:center}
+#payments .ledger{margin:0 0 12px;border:1px solid var(--manage-line);border-radius:16px;background:var(--manage-surface);overflow:hidden;box-shadow:var(--manage-shadow)}
+#payments .ledger h4{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0;padding:11px 16px;border-bottom:1px solid var(--manage-line);background:var(--manage-soft);color:var(--manage-text);font:600 13px Inter,Arial,sans-serif}
+#payments .ledger h4 strong{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+#payments .ledger summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:5px 12px;padding:14px 16px;line-height:1.35;cursor:pointer;list-style:none}
+#payments .ledger summary::-webkit-details-marker{display:none}
+#payments .ledger details+details{border-top:1px solid var(--manage-faint)}
+#payments .ledger details:nth-child(odd){background:transparent}
+#payments .ledger summary b{color:var(--ink);font:600 15px/1.3 Inter,Arial,sans-serif;overflow-wrap:anywhere}
+#payments .ledger summary strong{color:var(--ink);font:600 15px/1.3 Inter,Arial,sans-serif;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#payments .ledger summary small{color:var(--manage-muted);font:400 12.5px/1.4 Inter,Arial,sans-serif}
+#payments .ledger .ledgerId{text-align:right;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#payments .ledger .cashLine{grid-column:1/-1}
+#payments .ledger .ledgerToggle{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:6px;width:fit-content;min-height:44px;margin-top:-2px;padding:0;border:0;border-radius:0;background:none;color:var(--blue);font:600 13px Inter,Arial,sans-serif}
+#payments .ledger .ledgerToggle:hover{background:none;color:#0c47c4}
+#payments .ledger .ledgerToggle:after{content:'';width:7px;height:7px;flex:none;border:solid currentColor;border-width:0 1.7px 1.7px 0;transform:translateY(-2px) rotate(45deg);margin-left:1px}
+#payments .ledger details[open] .ledgerToggle:after{transform:translateY(2px) rotate(225deg)}
+#payments .ledger details:not([open]) .ledgerToggle span:last-child,#payments .ledger details[open] .ledgerToggle span:first-child{display:none}
+#payments .ledger details>div{padding:2px 16px 14px;border-top:1px solid var(--manage-line);background:var(--manage-soft)}
+#payments .ledger details>div .serviceRow{padding:8px 0}
+#payments .ledger details>div button{min-height:44px;margin-top:6px;padding:0 14px;border:1px solid #bfd4f4;border-radius:9px;background:var(--manage-surface);color:#174dab;font:600 13px Inter,Arial,sans-serif;cursor:pointer}
+#payments .ledger details>div button:hover{background:var(--manage-tint)}
+#payments .older{margin-top:12px}
+
+/* Grafik */
+#charts .insights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 14px}
+#charts .insights>section{min-width:0}
+#charts .insights .row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+#charts .insights .row .sectionHead{flex:1 1 190px}
+#charts .insights .pick{flex:none;display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 11px;border:1px solid #c7d5e8;border-radius:10px;background:var(--manage-surface);color:var(--ink);font:500 13px Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap}
+#charts .insights .pick:hover{border-color:var(--manage-hover)}
+#trend>strong{display:block;margin:0 0 12px;color:var(--ink);font:600 26px/1.1 Inter,Arial,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#trend .bars{display:flex;gap:2%;height:150px;position:relative}
+#trend .bars:before{content:'';position:absolute;inset:0 0 24px;background:linear-gradient(var(--manage-faint) 1px,transparent 1px) 0 0/100% 25%;border-bottom:1px solid var(--manage-line)}
+#trend .bars button{position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;gap:8px;min-height:0;padding:0 0 24px;border:0;border-radius:0;background:none;cursor:pointer}
+#trend .bars i{width:80%;height:var(--bar);min-height:3px;border-radius:6px 6px 2px 2px;background:#9db7dc}
+#trend .bars button:is([aria-pressed=true],:hover,:focus-visible) i{background:var(--blue)}
+#trend .bars small{position:absolute;bottom:0;white-space:nowrap;color:var(--manage-muted);font:500 11px Inter,Arial,sans-serif}
+#trend .bars button[aria-pressed=true] small{color:var(--ink);font-weight:600}
+#trend output{display:block;margin-top:10px;padding:9px 10px;border-radius:9px;background:var(--manage-soft);color:var(--ink);font:600 13px Inter,Arial,sans-serif;text-align:center}
+#gauge>div{position:relative;width:min(230px,92%);margin:6px auto 14px;text-align:center}
+#gauge svg{display:block;width:100%}
+#gauge rect{fill:#e4ebf5}
+#gauge rect[fill="#246cf2"]{fill:var(--blue)}
+#gauge strong{position:absolute;right:0;bottom:0;left:0;color:var(--ink);font:600 28px/1 Inter,Arial,sans-serif;letter-spacing:-.045em}
+#gauge small{display:block;color:var(--manage-muted);font:400 11px Inter,Arial,sans-serif;letter-spacing:normal}
+#gauge footer{display:flex;justify-content:space-between;padding:10px 0 0;border-top:1px solid var(--manage-line);color:var(--ink);font:600 16px Inter,Arial,sans-serif;text-align:center}
+#gauge footer small{display:block;margin-bottom:2px;font-weight:400}
+#charts .statusCard{margin-top:0}
+#charts #count{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px;padding:0;border:0;border-radius:0;background:none;overflow:visible}
+#charts #count button{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;min-width:0;min-height:92px;padding:13px 14px;border:1px solid var(--manage-line);border-radius:12px;background:var(--manage-soft);color:var(--ink);text-align:left;cursor:pointer;transition:border-color 150ms ease,background 150ms ease}
+#charts #count button:hover{border-color:var(--manage-hover);background:#fff}
+#charts #count button small{padding-right:38px;color:var(--manage-muted);font:500 12px/1.3 Inter,Arial,sans-serif}
+#charts #count button strong{color:var(--blue);font:600 22px/1.1 Inter,Arial,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%}
+#charts #count button svg{position:absolute;top:12px;right:12px;display:block;width:32px;height:32px;padding:8px;border-radius:10px;background:var(--manage-surface);color:var(--blue);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Gerai */
+#desk #sections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 16px;padding:5px;border:1px solid var(--manage-line);border-radius:14px;background:var(--manage-surface);box-shadow:var(--manage-shadow)}
+#desk #sections button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--manage-text);font:600 14.5px Inter,Arial,sans-serif;cursor:pointer;transition:background 150ms ease,color 150ms ease}
+#desk #sections button svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#desk #sections button:hover{background:var(--manage-soft);color:var(--ink)}
+#desk #sections button[aria-pressed=true]{background:var(--blue);color:#fff;box-shadow:0 8px 16px -12px #1257e3}
+#settings #store{max-width:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+#settings #merchant{max-width:none;margin:0;padding:20px 22px;border:1px solid var(--manage-line);border-radius:16px;background:var(--manage-surface);box-shadow:var(--manage-shadow)}
+#settings #merchant .sectionHead{margin-bottom:12px}
+@media(min-width:761px){
+ #settings #merchant{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 24px}
+ #settings #merchant .sectionHead{grid-column:1/-1}
+ #settings #merchant .statusLine{grid-column:1;justify-self:start;margin:0}
+ #settings #merchant .qrActions{grid-column:2;grid-row:2}
+ #settings #merchant .qrSteps{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;margin:4px 0 0}
+ #settings #merchant #qrMessage{grid-column:1/-1;margin-top:0}
+}
+#merchant .statusLine{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:7px 12px;border-radius:999px;background:#f1f5fb;color:var(--manage-muted);font:600 13px Inter,Arial,sans-serif}
+#merchant .statusLine:empty{display:none}
+#merchant .statusLine:before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:#8ba0ba}
+#merchant .statusLine[data-state=active]{background:#e8f6ef;color:var(--manage-ok)}
+#merchant .statusLine[data-state=active]:before{background:#17a673}
+#merchant .statusLine[data-state=error]{background:#fff2e5;color:var(--manage-warn)}
+#merchant .statusLine[data-state=error]:before{background:#d98a25}
+#merchant .qrSteps{display:grid;gap:8px;margin:0 0 16px;padding:0;list-style:none;counter-reset:qr}
+#merchant .qrSteps li{position:relative;padding-left:30px;color:var(--manage-muted);font:400 13.5px/1.5 Inter,Arial,sans-serif;counter-increment:qr}
+#merchant .qrSteps li:before{content:counter(qr);position:absolute;left:0;top:0;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--manage-tint);color:var(--blue);font:600 11px Inter,Arial,sans-serif}
+#merchant .qrActions{display:flex;flex-wrap:wrap;gap:10px}
+#settings #merchant button{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;min-height:46px;padding:0 16px;margin:0;border:1px solid #c7d5e8;border-radius:10px;background:var(--manage-surface);color:var(--ink);font:600 14px Inter,Arial,sans-serif;cursor:pointer;transition:background 150ms ease,border-color 150ms ease}
+#settings #merchant button svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#settings #merchant button:hover{border-color:var(--manage-hover);background:var(--manage-soft)}
+#merchant button#chooseQR,#merchant button#activateQR{background:var(--blue);border-color:var(--blue);color:#fff}
+#merchant button#chooseQR:hover,#merchant button#activateQR:hover{background:#0c47c4;border-color:#0c47c4}
+#merchant button#forgetQR{background:var(--manage-surface);border-color:#ecc8c6;color:var(--manage-danger)}
+#merchant button#forgetQR:hover{background:#fff5f3}
+#merchant #qrMessage{margin:12px 0 0;color:var(--ink);font:500 13.5px/1.45 Inter,Arial,sans-serif}
+#merchant #qrMessage:empty{display:none}
+#settings #store #profilePanel,#settings #store #ratesPanel{display:block}
+#settings #store[data-part=rates] #profilePanel,#settings #store[data-part=profile] #ratesPanel{display:none!important}
+#settings .manageCard .sectionHead{margin-bottom:16px}
+#settings .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin:0}
+#settings .pair label{display:flex;flex-direction:column;gap:6px;min-width:0;margin:0;color:var(--manage-muted);font:600 12px Inter,Arial,sans-serif}
+#settings .fieldLabel{display:inline-flex;align-items:center;gap:6px;color:var(--manage-text);font:600 12.5px Inter,Arial,sans-serif}
+#settings .fieldLabel svg{flex:none;width:15px;height:15px;color:#5c7697;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#settings #store input{width:100%;min-width:0;min-height:46px;margin:0;padding:10px 12px;border:1px solid var(--manage-field);border-radius:10px;background:#fbfdff;color:var(--ink);font:500 16px Inter,Arial,sans-serif;font-variant-numeric:tabular-nums;transition:border-color 140ms ease,box-shadow 140ms ease,background 140ms ease}
+#settings #store input::placeholder{color:#536b87;opacity:1}
+#settings #store input:focus{outline:none;border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px #1257e31f}
+#settings .fieldHint{display:flex;align-items:flex-start;gap:7px;margin:12px 0 0;color:var(--manage-muted);font:400 12.5px/1.5 Inter,Arial,sans-serif}
+#settings .fieldHint svg{flex:none;width:15px;height:15px;margin-top:2px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#settings .panelSection{margin-top:20px;padding-top:20px;border-top:1px solid var(--manage-line)}
+#settings #closures{margin-top:20px;padding-top:20px;border-top:1px solid var(--manage-line)}
+#closures .sectionHead{margin-bottom:14px}
+#weeklyOff{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:0 0 18px}
+#settings #closures #weeklyOff button{min-width:0;min-height:46px;padding:0 6px;border:1px solid #c7d5e8;border-radius:10px;background:var(--manage-surface);color:var(--manage-text);font:600 13px Inter,Arial,sans-serif;cursor:pointer;transition:background 150ms ease,border-color 150ms ease,color 150ms ease}
+#weeklyOff button:hover{border-color:var(--manage-hover);background:var(--manage-soft)}
+#settings #closures #weeklyOff button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 6px 14px -12px #1257e3}
+#closures .holidayField,#ratesPanel .categoryField{display:flex;flex-direction:column;gap:6px;max-width:380px;margin:0 0 12px;color:var(--manage-muted);font:600 12px Inter,Arial,sans-serif}
+#settings .pick{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;min-height:46px;margin:0;padding:0 12px;border:1px solid #c7d5e8;border-radius:10px;background:var(--manage-surface);color:var(--ink);font:500 14px Inter,Arial,sans-serif;text-align:left;cursor:pointer}
+#settings .pick:hover{border-color:var(--manage-hover);background:var(--manage-soft)}
+#settings .pick:after{flex:none}
+#closures #specialOff{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+#closures #specialOff:empty{display:none}
+#settings #closures #specialOff button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid #c7d5e8;border-radius:10px;background:var(--manage-soft);color:var(--manage-text);font:500 13px Inter,Arial,sans-serif;cursor:pointer}
+#specialOff button:hover{border-color:var(--manage-hover);background:#fff}
+#closureNote{margin:10px 0 0;color:var(--manage-muted);font:400 13px/1.45 Inter,Arial,sans-serif}
+#closureNote:empty{display:none}
+#ratesPanel .categoryField{margin-bottom:16px}
+#settings #store #rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 14px}
+#settings #store #rates .rateCard{display:block;min-width:0;margin:0;padding:14px;border:1px solid var(--manage-line);border-radius:13px;background:var(--manage-soft)}
+#settings #store #rates .rateCard legend{display:flex;align-items:center;gap:8px;float:none;width:100%;margin:0;padding:0 0 10px;color:var(--ink);font:600 14.5px/1.25 Figtree,Arial,sans-serif;letter-spacing:-.01em}
+#settings #store #rates .rateIcon{flex:none;display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--manage-line);border-radius:9px;background:var(--manage-surface);color:var(--blue)}
+#settings #store #rates .rateIcon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#settings #store #rates .rateFields{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px}
+#settings #store #rates .rateFields label{display:flex;flex-direction:column;gap:5px;min-width:0;margin:0;color:var(--manage-muted);font:500 11.5px/1.3 Inter,Arial,sans-serif}
+#settings #store #rates fieldset label:first-of-type:before{display:none}
+#settings #store #rates fieldset label:first-of-type input{padding-left:36px}
+#settings #store .moneyField{position:relative;display:block}
+#settings #store .moneyField i{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--manage-muted);font:500 13px Inter,Arial,sans-serif;font-style:normal;pointer-events:none}
+#settings #store #rates input{min-height:44px;padding:9px 10px;font-size:16px}
+#settings #store .suggestRates{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:0 0 14px;padding:0 14px;border:1px dashed #a9c0e3;border-radius:11px;background:var(--manage-tint);color:#1249ad;font:600 13.5px Inter,Arial,sans-serif;text-align:center;cursor:pointer}
+#settings #store .suggestRates:hover{background:#e2edff;border-color:#7da6e8}
+#settings #store .suggestRates svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#settings #store .suggestRates:disabled{opacity:.55;cursor:default}
+#settings #store[data-part=profile]>.saveBar{display:flex}
+#settings #store .saveBar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:14px;padding:14px 4px 0}
+#settings #store .saveBar small{color:var(--manage-muted);font:400 13px/1.45 Inter,Arial,sans-serif}
+#settings #store .saveBar .primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;max-width:none;min-height:48px;margin:0;padding:0 22px;border:0;border-radius:11px;background:var(--blue);color:#fff;font:600 15px Inter,Arial,sans-serif;cursor:pointer;box-shadow:0 8px 18px -14px #1257e3;transition:background 140ms ease,transform 120ms ease}
+#settings #store .saveBar .primary:hover{background:#0c47c4}
+#settings #store .saveBar .primary:active{transform:scale(.98)}
+#settings #store .saveBar .primary:disabled{opacity:.55;cursor:default}
+#settings #store .saveBar .primary svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+@media(max-width:760px){
+ #desk #reportTabs{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"sales sales" "payments charts"}
+ #desk #reportTabs button{padding:14px;border-radius:14px}
+ #desk #reportTabs button[data-pane=sales]{min-height:auto;padding:16px}
+ #reportTabs [data-pane=sales] .tileData strong{font-size:34px;margin:4px 0 2px}
+ #reportTabs .tabName{font-size:14px}
+ #reportTabs .tileData strong{font-size:19px;white-space:normal}
+ #tileTrend{height:24px}
+ #desk .surfaceCard{padding:16px}
+ #profit .profitBar{gap:14px}
+ #profit .profitFilters{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);gap:8px;padding:10px}
+ #profit .profitFilters .pick{padding:0 8px;font-size:13px}
+ #profitResult th,#profitResult td{padding:10px 8px}
+ #profitResult th:first-child,#profitResult td:first-child{padding-left:12px}
+ #profitResult th:last-child,#profitResult td:last-child{padding-right:12px}
+ #profitResult td{font-size:13px}
+ #profitResult td:first-child{font-size:12.5px}
+ #payments #cashNow{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #payments #cashNow button{padding:14px}
+ #cashNow .cashGlyph{width:32px;height:32px;padding:8px}
+ #cashNow strong{font-size:20px}
+ #charts .insights{grid-template-columns:1fr;gap:12px}
+ #charts #count{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #charts #count button{min-height:86px;padding:12px}
+ #charts #count button strong{font-size:20px}
+ #settings .surfaceCard,#settings #merchant{padding:16px}
+ #settings #merchant .qrSteps{grid-template-columns:1fr}
+ #weeklyOff{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #settings #store #rates{grid-template-columns:1fr}
+}
+@media(max-width:520px){
+ #laporan .manageHead h2,#settings .manageHead h2{font-size:27px}
+ #desk #laporan .manageHead,#desk #settings .manageHead{align-items:flex-start;margin-bottom:14px}
+ #dateStamp{padding:0 11px}
+ #desk #sections{gap:4px;padding:4px}
+ #desk #sections button{min-height:44px;padding:0 6px;gap:6px;font-size:13.5px}
+ #desk #sections button svg{width:16px;height:16px}
+ #settings .pair{grid-template-columns:1fr}
+ #settings #store #rates .rateFields{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+ #payments #cashNow{grid-template-columns:1fr;gap:10px}
+ #payments #cashNow button+button{border-left:1px solid var(--manage-line)}
+ #payments #cashNow button{grid-template-columns:minmax(0,1fr) auto;padding:14px 16px}
+ #cashNow strong{font-size:24px}
+ #payments .payMix{grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+ #payments .payMix button,#payments .payMix .payOther{min-height:92px;padding:10px}
+ #payments .payMix strong{font-size:14px}
+ #payments .ledger summary{padding:12px 14px}
+ #payments .ledger h4{padding:10px 14px}
+ #merchant .qrActions button{flex:1 1 100%}
+ #settings #store .saveBar{flex-direction:column-reverse;align-items:stretch;gap:10px;padding:10px 0 0}
+ #settings #store .saveBar small{text-align:center}
+ #settings #store .saveBar .primary{width:100%}
+ #settings #store .suggestRates{text-align:left;justify-content:flex-start;line-height:1.35;padding:10px 12px}
+ #closures .holidayField,#ratesPanel .categoryField{max-width:none}
+}
+@media(max-width:375px){
+ #profit .profitFilters{grid-template-columns:1fr 1.35fr}
+ #profit .profitFilters label:last-child{grid-column:1/-1}
+ #reportTabs [data-pane=sales] .tileData strong{font-size:30px}
+ #reportTabs .tabIcon{width:30px;height:30px}
+ #reportTabs .tabName{font-size:13px}
+ #settings #store #rates .rateFields{grid-template-columns:1fr}
+ #settings #store #rates .rateCard{padding:12px}
+ #weeklyOff{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+}
+@media(max-width:360px){
+ #charts #count{grid-template-columns:1fr}
+ #desk #reportTabs{gap:8px}
+ #desk #reportTabs button{padding:10px;border-radius:12px}
+ #reportTabs .tabTop{gap:6px}
+ #reportTabs .tabIcon{width:24px;height:24px;border-radius:7px}
+ #reportTabs .tabIcon svg{width:14px;height:14px}
+ #reportTabs .tabName{font-size:12px}
+ #reportTabs .tileData strong,#reportTabs [data-pane=charts] .tileData strong{font-size:18px}
+ #reportTabs [data-pane=sales] .tileData strong{font-size:28px}
+ #weeklyOff{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #payments .payMix{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+ #desk #reportTabs button,#desk #sections button,#settings #store .saveBar .primary,#profit .profitBar>button,#payments #cashNow button,#settings #store .suggestRates{transition:none}
+ #desk #reportTabs button:hover{transform:none}
+ #profit .profitBar>button:active,#settings #store .saveBar .primary:active{transform:none}
+}
