@@ -677,7 +677,6 @@ const actionIcon=path=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${p
 const checkoutIcons={diambil:'M4 10v11h16V10M2 10l3-7h14l3 7H2M9 21v-7h6v7',diantar:'M2 17V5h12v12H8M14 9h5l3 4v4h-2M14 17h2M8 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0M20 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0',false:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',true:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6'}
 for(const radio of add.querySelectorAll('[name=delivery],[name=initialPaid]'))radio.insertAdjacentHTML('afterend',actionIcon(checkoutIcons[radio.value]))
 function overview(){
- $('#asOf').textContent=fmtDay(todayISO())
  const paid=orders.filter(o=>o.paid).length,all=orders.length,portion=all?paid/all:0
  const ticks=Array.from({length:20},(_,i)=>`<rect x="92" y="6" rx="3" width="10" height="29" transform="rotate(${i*9-85.5} 97 97)" fill="${i<Math.round(portion*20)?'#246cf2':'#e6edfa'}"/>`).join('')
  $('#gauge').innerHTML=`<div><svg viewBox="0 0 194 100" aria-hidden="true">${ticks}</svg><strong>${all?(portion*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%':'—'}<small>Nota lunas</small></strong></div><footer><div><small>Total nota</small>${all}</div><div><small>Sudah lunas</small>${paid}</div><div><small>Belum lunas</small>${all-paid}</div></footer>`

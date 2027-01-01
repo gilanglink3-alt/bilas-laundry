@@ -17,10 +17,7 @@ body.staff{
 #desk #laporan,#desk #settings{max-width:1000px;margin-inline:auto}
 #desk #laporan [hidden],#desk #settings [hidden]{display:none!important}
 #laporan .manageHead,#settings .manageHead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;margin:0 0 18px}
-#laporan .manageHead h2,#settings .manageHead h2{font:600 30px/1.15 Figtree,Arial,sans-serif;letter-spacing:-.03em;margin:0 0 4px}
-#desk .pageSub{margin:0;max-width:58ch;color:var(--manage-muted);font:400 14px/1.45 Inter,Arial,sans-serif}
-.dateStamp{display:inline-flex;align-items:center;min-height:36px;padding:0 13px;border:1px solid var(--manage-line);border-radius:999px;background:var(--manage-surface);color:var(--manage-muted);font:500 13px Inter,Arial,sans-serif;font-variant-numeric:tabular-nums}
-.dateStamp:empty{display:none}
+#laporan .manageHead h2,#settings .manageHead h2{font:600 30px/1.15 Figtree,Arial,sans-serif;letter-spacing:-.03em;margin:0}
 #desk .surfaceCard{padding:20px 22px;border:1px solid var(--manage-line);border-radius:16px;background:var(--manage-surface);box-shadow:var(--manage-shadow)}
 #desk .sectionHead{display:flex;align-items:flex-start;gap:12px;min-width:0}
 #desk .sectionHead .sectionIcon{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--manage-tint);color:var(--blue)}
@@ -291,7 +288,6 @@ body.staff{
 @media(max-width:520px){
  #laporan .manageHead h2,#settings .manageHead h2{font-size:27px}
  #desk #laporan .manageHead,#desk #settings .manageHead{align-items:flex-start;margin-bottom:14px}
- #dateStamp{padding:0 11px}
  #desk #sections{gap:4px;padding:4px}
  #desk #sections button{min-height:44px;padding:0 6px;gap:6px;font-size:13.5px}
  #desk #sections button svg{width:16px;height:16px}
