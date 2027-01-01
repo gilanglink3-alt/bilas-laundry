@@ -5,15 +5,15 @@ body.staff:has(#login:not([hidden]))>header:has(#exit:not([hidden])){display:fle
 body.staff:has(#login:not([hidden])) #exit{background:white;color:#1257e3;min-height:44px}
 body.staff .signin:has(#login:not([hidden])){width:100%;max-width:none;display:grid;grid-template-columns:1fr 1fr;min-height:100vh;min-height:100dvh;margin:0;padding:0;overflow:hidden;background:transparent;border:0;border-radius:0;box-shadow:none}
 .washStage{position:relative;align-self:stretch;overflow:hidden}
-@media(min-width:760px){
- body.staff .signin:has(#login:not([hidden])){
-  background:
-   radial-gradient(ellipse 43% 68% at 76% 49%,#f9fcfff7 8%,#f3f9ffe6 41%,transparent 100%),
-   linear-gradient(112deg,transparent 25%,#e5f3ff44 47%,#eff8ff99 78%),
-   linear-gradient(165deg,#0648c8ed,#3282ed66 44%,#b8e0ff12 78%),
-   url(asset/sky.webp) center 60%/cover #90c6ff;
- }
+body.staff .signin:has(#login:not([hidden])){
+ position:relative;isolation:isolate;
+ background:url(asset/jemuran-bilas.svg) right bottom 2vh/min(35vw,calc((100svh - 400px)*1.08),490px) auto no-repeat,radial-gradient(ellipse at 74% 44%,#fff,#edf6ffbb 52%,#d5eaff99)
 }
+.signin:before,.signin:after{content:'';position:absolute;inset:0 auto 0 0;width:58%;z-index:-1;pointer-events:none;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H90C96 36 67 65 86 100H0Z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.signin:before{background:linear-gradient(#cce5ff,#a9d4ff 55%,#d9ecff);transform:translateX(3.5%);opacity:.72}
+.signin:after{background:linear-gradient(165deg,#0648c8e6,#3282ed77 50%,#b8e0ff22),url(asset/sky.webp) center/cover}
+@media(min-width:760px) and (min-height:540px){body.staff .signin #login{transform:translateY(-3svh)}}
+@media(min-width:760px) and (max-height:540px){body.staff .signin:has(#login:not([hidden])){background-image:none}}
 .washStage .washBrand{position:absolute;display:flex;align-items:center;min-height:44px;gap:7px;z-index:1;top:5%;left:8%;font:600 28px Figtree,sans-serif;letter-spacing:-1.4px;color:white;text-decoration:none}
 .washBrand img{filter:brightness(0) invert(1)}
 .skyArt{position:absolute;width:min(62%,54svh);aspect-ratio:1;top:50%;left:49%;transform:translate(-50%,-50%)}
@@ -54,13 +54,15 @@ body.staff #login .primary:hover{background:#0b47c6}
 @media(max-width:759px){
  body.staff .signin:has(#login:not([hidden])){
   grid-template-columns:1fr;grid-template-rows:auto 1fr;
-  background:linear-gradient(168deg,#0447c3e6 0%,#186af470 22%,#e9f5ff66 35%,#f4faffef 52%,#f5faffd9 78%,#daeaff99),url(asset/sky.webp) center top/cover #cde6ff;
+  padding-bottom:74px;background-size:178px auto,cover;background-position:right bottom,center;
  }
- .washStage{height:clamp(140px,41svh,420px)}
- .skyArt{width:min(54%,26svh);left:50%;top:54%}
+ .washStage,.signin:before,.signin:after{height:34svh}
+ .signin:before,.signin:after{width:100%;mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100V84C63 64 48 118 0 89Z'/%3E%3C/svg%3E")}
+ .signin:before{transform:translateY(4%);mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100V87C61 66 50 114 0 89Z'/%3E%3C/svg%3E")}
+ .skyArt{width:20svh;left:50%;top:48%}
  .washStage .washBrand{left:6%;top:10px;font-size:23px}
  .washBrand img{width:26px}
  body.staff .signin #login{width:min(88%,390px)}
  body.staff #login h1{font-size:clamp(32px,9vw,42px)}
 }
-@media(max-width:759px) and (max-height:700px){.washStage{height:32svh}.skyArt{width:20svh}#login p{margin-bottom:20px}}
+@media(max-width:759px) and (max-height:700px){.washStage,.signin:before,.signin:after{height:25svh}.skyArt{width:16svh}#login p{margin-bottom:20px}body.staff .signin #login{padding:12px 0}}
