@@ -2,18 +2,54 @@
  const names=['Jemput','Antar','Ambil di gerai'],grid=$('#routeDays'),agenda=$('#agenda'),count=$('#routeCount')
  let today=todayISO(),day=today
  const dot=k=>`<i aria-hidden="true" class="routeDot kind${k}"></i>`
+ function pickTime(form,trigger){
+  const title=$('#sheetTitle').textContent,scroll=sheet.scrollTop,input=form.elements.time
+  const value=(input.value||'09:00').split(':')
+  panel('Jam jemput','editor')
+  function back(e){
+   e?.preventDefault();sheet.removeEventListener('cancel',back);$('#dismissSheet').onclick=()=>sheet.close()
+   panel(title,'editor');options.append(form);sheet.scrollTop=scroll;trigger.focus({preventScroll:true})
+  }
+  sheet.addEventListener('cancel',back);$('#dismissSheet').onclick=back
+  const clock=document.createElement('div');clock.id='routeClock';options.append(clock)
+  clock.innerHTML=`<div class="timeDisplay"><input aria-label="Isi jam" maxlength="2" inputmode="numeric"> : <input aria-label="Isi menit" maxlength="2" inputmode="numeric"></div><div class="clockColumns"></div><button type="button" class="primary"></button>`
+  const fields=[...clock.querySelectorAll('input')],apply=clock.querySelector('.primary')
+  function show(){
+   const time=fields.map(f=>f.value.padStart(2,'0'))
+   apply.disabled=fields.some((f,i)=>!/^\d{1,2}$/.test(f.value)||+f.value>(i?59:23))
+   apply.textContent=apply.disabled?'Isi jam 00–23 dan menit 00–59':'Pakai jam '+time.join(':')
+   clock.querySelectorAll('[data-part]').forEach(b=>b.setAttribute('aria-pressed',b.textContent===time[b.dataset.part]))
+  }
+  for(const [i,label] of ['Jam','Menit'].entries()){
+   fields[i].value=value[i];fields[i].onfocus=()=>fields[i].select();fields[i].oninput=show
+   fields[i].onblur=()=>{if(fields[i].value)fields[i].value=fields[i].value.padStart(2,'0')}
+   const column=document.createElement('div');column.textContent=i?'Menit cepat':'Jam · 24 jam';clock.querySelector('.clockColumns').append(column)
+   const list=document.createElement('div');column.append(list)
+   for(let n=0;n<(i?60:24);n+=i?15:1){
+    const b=document.createElement('button');b.type='button';b.textContent=String(n).padStart(2,'0');b.setAttribute('aria-label',label+' '+b.textContent)
+    b.dataset.part=i;list.append(b)
+    b.onclick=()=>{fields[i].value=b.textContent;show()}
+   }
+  }
+  show();apply.onclick=()=>{input.value=trigger.textContent=fields.map(f=>f.value.padStart(2,'0')).join(':');back()}
+  clock.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+ }
  function bookingForm(o=null){
   panel(o?'Edit jemput':'Tambah jemput','editor');options.onkeydown=null
   const form=document.createElement('form');form.className='orderEditor';form.id='bookingForm';options.append(form)
   form.innerHTML=`<label>Nama pelanggan<input required name="customer" maxlength="60"></label>
    <label>WhatsApp<input required name="phone" type="tel" placeholder="08…"></label>
    <label>Alamat jemput<input required name="address" maxlength="200" placeholder="Jalan, nomor rumah, patokan"></label>
-   <div class="bookingWhen"><label>Tanggal<input required name="date" type="date"></label><label>Jam<input required name="time" type="time"></label></div>
+   <div class="bookingWhen"><label>Tanggal<input required name="date" type="hidden" data-short="yes"></label><label>Jam<input name="time" type="hidden"><button type="button" id="chooseTime" aria-haspopup="dialog">Pilih jam</button></label></div>
    <label>Catatan (opsional)<input name="memo" maxlength="200" placeholder="Misalnya, titip di satpam"></label>
    <div role="alert"></div><button class="primary">Simpan jadwal</button>${o?'<button type="button" class="danger">Batalkan jemput</button>':''}`
   const f=form.elements,error=form.querySelector('[role=alert]')
   f.date.min=o?.pickupAt<today?o.pickupAt:today;f.date.value=o?.pickupAt|| (day<today?today:day)
   if(o){f.customer.value=o.name;f.phone.value=o.phone;f.address.value=o.pickupAddress;f.time.value=o.pickupTime;f.memo.value=o.memo||''}
+  calendar(f.date,'Tanggal jemput')
+  const timeButton=form.querySelector('#chooseTime')
+  if(f.time.value)timeButton.textContent=f.time.value
+  timeButton.onclick=()=>pickTime(form,timeButton)
   async function commit(data,action){
    if(form.ariaBusy==='true')return
    form.ariaBusy='true'
@@ -24,10 +60,12 @@
    e.preventDefault()
    const name=f.customer.value.trim(),phone=normalizePhone(f.phone.value),pickupAddress=f.address.value.trim()
    if(!name||!pickupAddress||!/^628\d{8,11}$/.test(phone)){error.textContent='Periksa nama, alamat, dan nomor WhatsApp Indonesia.';return}
+   if(!f.date.value||f.date.value<f.date.min||!f.time.value){error.textContent='Pilih tanggal dan jam jemput.';timeButton.focus();return}
    commit({booking:true,created:o?.created||Date.now(),name,phone,pickupAddress,pickupAt:f.date.value,pickupTime:f.time.value,memo:f.memo.value.trim()},o?'Jemput diubah':'Jemput dijadwalkan')
   }
   if(o)form.querySelector('.danger').onclick=()=>{if(confirm('Batalkan penjemputan '+o.name+'?'))commit({cancelledAt:Date.now()},'Jemput dibatalkan')}
-  f.customer.focus()
+  form.querySelector('[data-key=date]').setAttribute('aria-label','Tanggal jemput '+fmtDay(f.date.value))
+  f.date.onchange=()=>form.querySelector('[data-key=date]').setAttribute('aria-label','Tanggal jemput '+fmtDay(f.date.value))
  }
  $('#addRoute').onclick=()=>bookingForm()
  function task({o,k,date,done,stage,step}){
@@ -47,6 +85,12 @@
    <div class="routeState">${done?(k===0?'Sudah dijemput':'Sudah diserahkan'):k===0?'Menunggu dijemput':esc(step)}</div>
    <div class="routeLinks">${action}${stage!=='done'?'<button data-act="edit">Edit jadwal</button>':''}${chat}</div></div>`
  }
+ const icons=['M3 10h18l-2 10H5z M8 14v2m4-2v2m4-2v2M12 8V2m-3 3 3-3 3 3','M2 17V5h12v12H9M14 9h4l4 5v3h-2M2 17h2m10 0h2 M8 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0m12 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0','M4 11v10h16V11M2 9l2-6h16l2 6a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0M10 21v-6h4v6','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v6m0 3v.2']
+ $('#routeSummary').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return
+  const k=b.dataset.kind;refresh(todayISO())
+  const target=$(`#agenda [data-group="${k}"]`);if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'start'})}
+ }
  function refresh(selected){
   if(selected)day=selected
   else if(day===today)day=todayISO()
@@ -54,7 +98,7 @@
   const events=[]
   for(const o of orders){
    const state=stageState(o),stage=stageName(state),finished=stage==='done'
-   if(o.pickupAt)events.push({o,k:0,date:o.pickupAt,stage,done:finished||!!o.pickedUpAt})
+   if(o.pickupAt&&!(o.booking===false&&o.pickedUpAt))events.push({o,k:0,date:o.pickupAt,stage,done:finished||!!o.pickedUpAt})
    if(o.pickup)events.push({o,k:o.delivery==='diantar'?1:2,date:o.pickup,stage,step:state.flow[state.step],done:finished})
   }
   for(const o of bookings)events.push({o,k:0,date:o.pickupAt,done:!!o.pickedUpAt})
@@ -63,7 +107,10 @@
   const waiting=events.filter(e=>e.o.booking&&e.done)
   count.hidden=!due.length;count.textContent=due.length;count.title='Belum selesai hari ini dan sebelumnya'
   if($('#schedule').hidden&&!selected)return
-  $('#routeSummary').innerHTML=names.map((n,k)=>`<div>${dot(k)}${n}<b>${due.filter(e=>e.k===k&&e.date===today).length}</b></div>`).join('')+`<div>Lewat jadwal<b>${due.filter(e=>e.date<today).length}</b></div>`
+  $('#routeSummary').innerHTML=[...names,'Lewat jadwal'].map((n,k)=>{
+   const num=due.filter(e=>k===3?e.date<today:e.k===k&&e.date===today).length
+   return `<button data-kind="${k}" ${num?'':'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg><span>${n}</span><b>${num}</b></button>`
+  }).join('')
   $('#routeSummary').setAttribute('aria-label','Tugas hari ini')
   const tomorrow=new Date(today+'T12:00');tomorrow.setDate(tomorrow.getDate()+1)
   $('#nextRoutes').innerHTML=pending.filter(e=>e.date>today).slice(0,6).map(({date,o,k})=>`<button data-date="${date}"><span>${dot(k)}${esc(o.name)}<small>${names[k]}</small></span><span>${iso(tomorrow)===date?'Besok':new Date(date+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'})}${!k&&o.pickupTime?` · ${esc(o.pickupTime)}`:''}</span></button>`).join('')||'<p>Belum ada jadwal setelah hari ini.</p>'
@@ -83,7 +130,7 @@
   const tasks=events.filter(e=>e.date===day),late=day===today?due.filter(e=>e.date<today).sort((a,b)=>a.date.localeCompare(b.date)):[]
   $('#routeDay').textContent=fmtDay(day)
   $('#routeKey').innerHTML=names.map((name,k)=>`<span>${dot(k)}${name} <b>${tasks.filter(e=>e.k===k&&!e.done).length}</b></span>`).join('')
-  function group(title,list,k){return list.length?`<h4>${k==null?'':dot(k)}${title} (${list.length})</h4>${list.map(task).join('')}`:''}
+  function group(title,list,k){return list.length?`<h4 tabindex="-1" data-group="${k??(list===late?3:'other')}">${k==null?'':dot(k)}${title} (${list.length})</h4>${list.map(task).join('')}`:''}
   agenda.innerHTML=group('Sudah dijemput · Belum ada nota',waiting.filter(e=>day===today||e.date===day))+names.map((name,k)=>group(name,tasks.filter(e=>e.k===k&&!e.done),k)).join('')+
    group('Lewat jadwal',late)+group('Selesai',tasks.filter(e=>e.done&&!e.o.booking))||'<p>Belum ada agenda. Tekan + Tambah jemput untuk mencatat permintaan pelanggan.</p>'
  }

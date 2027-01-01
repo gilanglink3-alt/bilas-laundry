@@ -86,7 +86,7 @@ function picker(input,title){
 function calendar(input,editorTitle,onHoliday){
  const trigger=document.createElement('button');trigger.type='button';trigger.className='pick';trigger.dataset.key=input.name
  trigger.setAttribute('aria-haspopup','dialog');input.hidden=true;input.after(trigger)
- const sync=()=>trigger.textContent=input.value?fmtDay(input.value):'Pilih tanggal'
+ const sync=()=>trigger.textContent=input.value?(input.dataset.short?new Date(input.value+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):fmtDay(input.value)):'Pilih tanggal'
  trigger.onclick=()=>{
   const form=input.form,previousTitle=$('#sheetTitle').textContent,scroll=sheet.scrollTop
   function back(){
@@ -108,15 +108,27 @@ function calendar(input,editorTitle,onHoliday){
    options.innerHTML=`<div class="calendarTop"><button type="button" class="calNav" aria-label="Bulan sebelumnya" title="Bulan sebelumnya" ${key<=today.slice(0,7)?'disabled':''}>${arrow(-1)}</button><div class="calendarMonth" aria-live="polite"><b>${month.toLocaleDateString('id-ID',{month:'long',year:'numeric'})}</b><small>Pilih tanggal</small></div><button type="button" class="calNav" aria-label="Bulan berikutnya" title="Bulan berikutnya">${arrow(1)}</button></div><div class="week"><small>Sen</small><small>Sel</small><small>Rab</small><small>Kam</small><small>Jum</small><small>Sab</small><small>Min</small></div><div class="week calendarDays"></div><button type="button" class="clearDate">Kosongkan tanggal</button>`
    options.querySelectorAll('.calNav').forEach((btn,i)=>btn.onclick=()=>{month.setMonth(month.getMonth()+(i?1:-1));render()})
    const grid=options.querySelector('.calendarDays'),date=new Date(month)
-   if(editorTitle)options.querySelector('.calNav').disabled=false
+   if(form.id==='bookingForm'){
+    const quick=document.createElement('div');quick.className='quickDates'
+    options.prepend(quick);options.querySelector('.calendarMonth small').remove()
+    ;['Hari ini','Besok','Lusa'].forEach((label,i)=>{
+     const d=new Date(today+'T12:00');d.setDate(d.getDate()+i)
+     const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',iso(d)===input.value)
+     b.innerHTML=`${label}<small>${d.toLocaleDateString('id-ID',{day:'numeric',month:'short'})}</small>`
+     b.onclick=()=>select(iso(d));quick.append(b)
+    })
+   }
+   if(editorTitle)options.querySelector('.calNav').disabled=!!input.min&&key<=input.min.slice(0,7)
+   if(input.required)options.querySelector('.clearDate').remove()
    while(date.getMonth()===month.getMonth()){
-    const day=iso(date),btn=document.createElement('button');btn.type='button';btn.textContent=date.getDate();btn.disabled=!editorTitle&&day<today
+    const day=iso(date),btn=document.createElement('button');btn.type='button';btn.textContent=date.getDate();btn.disabled=day<(input.min||(editorTitle?'':today))
     btn.setAttribute('aria-label',fmtDay(day));btn.setAttribute('aria-pressed',String(input.value===day))
     if(day===today){btn.classList.add('today');btn.setAttribute('aria-current','date')}
+    if(date.getDay()===0)btn.classList.add('sunday')
     if(date.getDate()===1)btn.style.gridColumnStart=(date.getDay()+6)%7+1
     btn.onclick=()=>select(day);grid.append(btn);date.setDate(date.getDate()+1)
    }
-   options.querySelector('.clearDate').onclick=()=>select('')
+   if(!input.required)options.querySelector('.clearDate').onclick=()=>select('')
   }
   render()
  }
