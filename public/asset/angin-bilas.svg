@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 240" width="720" height="240" preserveAspectRatio="none">
+<title>Jemuran Bilas tertiup angin di atas ombak</title>
+<style>
+@media(prefers-reduced-motion:no-preference){
+ .cloth{animation:breeze 3.4s ease-in-out infinite alternate}
+ .foam{animation:float 3s ease-in-out infinite alternate}
+ .wave{animation:tide 18s linear infinite}
+}
+@keyframes breeze{from{transform:skewX(-3deg)}to{transform:skewX(5deg)}}
+@keyframes float{to{transform:translate(4px,-12px)}}
+@keyframes tide{to{transform:translateX(-480px)}}
+</style>
+<defs>
+ <linearGradient id="blue" x2=".8" y2="1"><stop stop-color="#438bff"/><stop offset="1" stop-color="#104ed7"/></linearGradient>
+ <linearGradient id="orange" x2="0" y2="1"><stop stop-color="#ffbc60"/><stop offset="1" stop-color="#ff8949"/></linearGradient>
+ <radialGradient id="glass" cx=".35" cy=".3" r=".72"><stop stop-color="white" stop-opacity=".25"/><stop offset=".78" stop-color="#97d5ff" stop-opacity=".45"/><stop offset="1" stop-color="#fff"/></radialGradient>
+ <g id="pin"><rect x="-4" y="-11" width="9" height="23" rx="3" fill="#bb6a37"/><rect x="-4" y="-11" width="7" height="21" rx="2" fill="#ffbf6a"/><circle cy="1" r="2" fill="#9d633d"/></g>
+ <g id="sock"><path fill="#85baff" d="M-13 0H13V42Q13 52 3 57L-12 64C-29 72-38 51-24 44L-13 38Z"/><path fill="#3879ec" d="M13 36Q-2 36 0 58Q14 54 13 36M-23 44Q-14 48-14 65C-30 70-37 51-23 44"/><path stroke="white" stroke-width="5" d="M-13 7H13M-13 16H13"/></g>
+ <g id="bubble"><circle r="21" fill="url(#glass)" stroke="#87bdf7" stroke-width="1.6"/><path d="M-14-5Q-12-13-4-15M7 15Q13 12 15 6" fill="none" stroke="white" stroke-linecap="round" stroke-width="4"/></g>
+ <path id="swell" d="M0 0Q120-36 240 0T480 0T720 0T960 0T1200 0V100H0Z"/>
+</defs>
+<path d="M0 22Q360 98 720 14" fill="none" stroke="#5474ad" stroke-width="3"/>
+<g transform="translate(140 45.5) rotate(7)">
+ <g class="cloth">
+  <path fill="url(#blue)" d="M-20 0Q0 8 20 0L35 1 66 22 50 49 35 40 36 103Q3 112-36 104L-35 40-51 49-66 22-35 1Z"/>
+  <path fill="#1045bc" d="M-20 0Q0 8 20 0Q1 32-20 0M-35 40L-26 27-35 78M35 40L26 27 35 85"/>
+  <path fill="none" stroke="#91caff" stroke-width="3" d="M-22 1Q0 37 22 1M-62 19L-46 46M62 19L46 46M-35 98Q0 105 35 97"/>
+  <circle cy="58" r="18" fill="none" stroke="white" stroke-width="6"/><path d="M-12 57C-5 48 4 66 12 57A12 12 0 1 1-12 57" fill="white"/>
+ </g>
+ <use href="#pin" x="-31"/><use href="#pin" x="31"/>
+</g>
+<g transform="translate(280 57) rotate(2)">
+ <g class="cloth" style="animation-delay:-.7s">
+  <path d="M-37 0H37V97Q5 104-37 97Z" fill="white" stroke="#a7c6ef" stroke-width="2"/>
+  <path d="M-36 0H36V12Q0 17-36 12M26 3L18 93 32 98Z" fill="#d3e6ff"/>
+  <path d="M-36 70Q0 76 36 70" fill="none" stroke="#26bbae" stroke-width="12"/><path d="M-36 84Q0 90 36 84" stroke="#72ded4" stroke-width="4" fill="none"/>
+ </g><use href="#pin" x="-27"/><use href="#pin" x="27"/>
+</g>
+<g transform="translate(377 58)"><g class="cloth" style="animation-delay:-1.4s;animation-duration:2.3s"><use href="#sock"/></g><use href="#pin"/></g>
+<g transform="translate(422 56) rotate(-3)"><g class="cloth" style="animation-delay:-1.8s;animation-duration:2.5s"><use href="#sock"/></g><use href="#pin"/></g>
+<g transform="translate(520 48) rotate(-6)">
+ <g class="cloth" style="animation-delay:-2s">
+  <path fill="url(#orange)" d="M-35 0H35L45 77Q26 82 8 80L0 37-8 80Q-26 82-45 77Z"/>
+  <path fill="#e97732" d="M-35 0H35V13H-35ZM0 31L15 80H8L0 40-8 80H-13Z"/>
+  <path d="M-36 14Q-30 31-18 31M36 14Q30 31 18 31M-44 70L-9 73M44 70L9 73M-5 10L-8 23M4 10L9 20" stroke="#fff3d6" fill="none" stroke-width="3"/>
+ </g><use href="#pin" x="-26"/><use href="#pin" x="26"/>
+</g>
+<g transform="translate(637 31) rotate(-10)">
+ <g class="cloth" style="animation-delay:-2.6s"><path fill="#80b4ff" d="M-29 0H29V88Q0 95-29 88Z"/><path fill="#b6d8ff" d="M-29 0H29L16 90-29 88Z"/><path d="M-29 63Q0 68 29 63" fill="none" stroke="white" stroke-width="10"/></g>
+ <use href="#pin" x="-21"/><use href="#pin" x="21"/>
+</g>
+<g transform="translate(0 192)"><use href="#swell" class="wave" fill="#bfdcff"/></g>
+<g transform="translate(0 207)"><use href="#swell" class="wave" fill="#71b2ff" style="animation-duration:14s;animation-delay:-5s"/></g>
+<g transform="translate(0 221)"><use href="#swell" class="wave" fill="#1257e3" style="animation-duration:11s;animation-delay:-3s"/></g>
+<g class="foam"><use href="#bubble" x="69" y="161"/><use href="#bubble" transform="translate(100 178) scale(.4)"/></g>
+<g class="foam" style="animation-delay:-2s"><use href="#bubble" x="608" y="158"/><use href="#bubble" transform="translate(645 178) scale(.55)"/><use href="#bubble" transform="translate(359 177) scale(.52)"/></g>
+</svg>

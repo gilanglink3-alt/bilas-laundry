@@ -279,7 +279,6 @@ body.staff main{padding-top:24px}
 body.staff #desk h2,#createPage #createTitle{font-size:clamp(32px,3.4vw,46px);letter-spacing:-.05em;line-height:1.12;font-weight:500;margin:0}
 #desk .pageHead{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 18px;margin-bottom:24px}
 #desk .pageHead small{margin:0;color:#243e62;font-size:15px;font-variant-numeric:tabular-nums}
-#desk #settings h2{margin-bottom:20px}
 #queue .recordsHead{padding:18px 22px}
 #queue .lookup{position:relative;display:block;margin:0;min-width:0;flex:1 1 100%}
 .lookup svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);stroke:var(--muted);fill:none;stroke-width:1.8;width:20px;height:20px}

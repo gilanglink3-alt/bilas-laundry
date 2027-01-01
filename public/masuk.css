@@ -7,12 +7,13 @@ body.staff .signin:has(#login:not([hidden])){width:100%;max-width:none;display:g
 .washStage{position:relative;align-self:stretch;overflow:hidden}
 body.staff .signin:has(#login:not([hidden])){
  position:relative;isolation:isolate;
- background:url(asset/jemuran-bilas.svg) right bottom 2vh/min(35vw,calc((100svh - 400px)*1.08),490px) auto no-repeat,radial-gradient(ellipse at 74% 44%,#fff,#edf6ffbb 52%,#d5eaff99)
+ --line-height-art: min(19vw,28svh);
+ background:url(asset/angin-bilas.svg) right bottom/57% var(--line-height-art) no-repeat,radial-gradient(ellipse at 74% 44%,#fff,#edf6ffbb 52%,#d5eaff99)
 }
 .signin:before,.signin:after{content:'';position:absolute;inset:0 auto 0 0;width:58%;z-index:-1;pointer-events:none;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H90C96 36 67 65 86 100H0Z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 .signin:before{background:linear-gradient(#cce5ff,#a9d4ff 55%,#d9ecff);transform:translateX(3.5%);opacity:.72}
 .signin:after{background:linear-gradient(165deg,#0648c8e6,#3282ed77 50%,#b8e0ff22),url(asset/sky.webp) center/cover}
-@media(min-width:760px) and (min-height:540px){body.staff .signin #login{transform:translateY(-3svh)}}
+@media(min-width:760px) and (min-height:541px){body.staff .signin:has(#login:not([hidden])) #login{padding-bottom:var(--line-height-art)}}
 @media(min-width:760px) and (max-height:540px){body.staff .signin:has(#login:not([hidden])){background-image:none}}
 .washStage .washBrand{position:absolute;display:flex;align-items:center;min-height:44px;gap:7px;z-index:1;top:5%;left:8%;font:600 28px Figtree,sans-serif;letter-spacing:-1.4px;color:white;text-decoration:none}
 .washBrand img{filter:brightness(0) invert(1)}
@@ -54,15 +55,15 @@ body.staff #login .primary:hover{background:#0b47c6}
 @media(max-width:759px){
  body.staff .signin:has(#login:not([hidden])){
   grid-template-columns:1fr;grid-template-rows:auto 1fr;
-  padding-bottom:74px;background-size:178px auto,cover;background-position:right bottom,center;
+  --line-height-art:min(33.33vw,20svh);padding-bottom:var(--line-height-art);background-size:100% var(--line-height-art),cover;
  }
- .washStage,.signin:before,.signin:after{height:34svh}
+  .washStage,.signin:before,.signin:after{height:clamp(170px,calc(80svh - 406px),34svh)}
  .signin:before,.signin:after{width:100%;mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100V84C63 64 48 118 0 89Z'/%3E%3C/svg%3E")}
  .signin:before{transform:translateY(4%);mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100V87C61 66 50 114 0 89Z'/%3E%3C/svg%3E")}
  .skyArt{width:20svh;left:50%;top:48%}
  .washStage .washBrand{left:6%;top:10px;font-size:23px}
  .washBrand img{width:26px}
- body.staff .signin #login{width:min(88%,390px)}
+  body.staff .signin #login{width:min(88%,390px);padding:12px 0}
  body.staff #login h1{font-size:clamp(32px,9vw,42px)}
 }
 @media(max-width:759px) and (max-height:700px){.washStage,.signin:before,.signin:after{height:25svh}.skyArt{width:16svh}#login p{margin-bottom:20px}body.staff .signin #login{padding:12px 0}}

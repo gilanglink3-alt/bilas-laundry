@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540">
+<style>
+@media(prefers-reduced-motion:no-preference){
+ .fabric{animation:gust 5.8s ease-in-out infinite;animation-delay:var(--delay,0s)}
+ .wind{animation:air 5.8s ease-in-out infinite}
+}
+@keyframes gust{
+ 0%,100%{transform:skewX(-3deg)}
+ 21%{transform:skewX(13deg) scaleY(.93)}
+ 36%{transform:skewX(4deg)}
+ 49%{transform:skewX(9deg) scaleY(.97)}
+ 76%{transform:skewX(-5deg)}
+}
+@keyframes air{0%,41%,100%{opacity:0;transform:translateX(-26px)}17%{opacity:.85}40%{opacity:0;transform:translateX(48px)}}
+</style>
+<defs>
+ <g id="post">
+  <rect x="-7" y="24" width="14" height="397" rx="6" fill="#98b2dc"/>
+  <path d="M-3 35V406" stroke="#cee0fc" stroke-width="5"/>
+  <rect x="-10" y="19" width="20" height="13" rx="5" fill="#597fbe"/>
+  <path d="M-27 424L-6 405H6L27 424" stroke="#849fce" fill="none" stroke-width="8" stroke-linecap="round"/>
+  <circle cy="45" r="7" fill="#6082b5"/><circle cy="45" r="3" fill="white"/>
+ </g>
+ <g id="peg"><rect x="-4" y="-9" width="8" height="20" rx="3" fill="#e58d45"/><rect x="-4" y="-9" width="6" height="17" rx="2" fill="#ffbc72"/><circle r="1.8" fill="#aa673d"/></g>
+ <g id="sock"><path fill="#6dd2c5" d="M-12 0H12V31L25 38C38 46 27 63 15 57L-4 48Q-12 44-12 34Z"/><path d="M-12 7H12M-12 15H12" stroke="white" stroke-width="4"/><path d="M25 38Q14 44 15 57C27 63 38 46 25 38" fill="#30bcae"/></g>
+</defs>
+<use href="#post" x="47"/><use href="#post" x="913"/>
+<path d="M47 45Q480 115 913 45" stroke="#829fcf" fill="none" stroke-width="4"/>
+<g transform="translate(298 74) rotate(4)">
+ <g class="fabric"><path fill="#72a6f9" d="M-17 0Q0 9 17 0L31 1 58 21 43 44 31 36 32 93Q0 100-32 93L-31 36-43 44-58 21-31 1Z"/>
+ <path d="M-18 0Q0 30 18 0M-31 85Q0 92 31 85" stroke="#dbeaff" fill="none" stroke-width="4"/>
+ <path d="M-31 36L-24 26-32 75M31 36L23 26 32 80" fill="#528ce8"/>
+ <circle cy="49" r="14" fill="none" stroke="white" stroke-width="5"/><path d="M-9 48Q-5 43 0 48T9 48A9 9 0 0 1-9 48" fill="white"/></g>
+ <use href="#peg" x="-27"/><use href="#peg" x="27"/>
+</g>
+<g transform="translate(422 79) rotate(1)">
+ <g class="fabric" style="--delay:.25s"><path fill="#ffbd78" d="M-33 0H33V79Q0 87-33 79Z"/><path d="M22 1H33V79L17 81Z" fill="#ffa763"/><path d="M-33 57Q0 63 33 57M-33 68Q0 74 33 68" fill="none" stroke="#fff7e8" stroke-width="5"/></g>
+ <use href="#peg" x="-24"/><use href="#peg" x="24"/>
+</g>
+<g transform="translate(495 80)"><g class="fabric" style="--delay:.45s"><use href="#sock"/></g><use href="#peg"/></g>
+<g transform="translate(541 79)"><g class="fabric" style="--delay:.6s"><use href="#sock"/></g><use href="#peg"/></g>
+<g transform="translate(635 75) rotate(-3)">
+ <g class="fabric" style="--delay:.8s"><path d="M-34 0H34L44 78Q27 84 8 81L0 36-8 81Q-27 84-44 78Z" fill="#90b6f5"/><path d="M-34 0H34V12H-34Z" fill="#628fe1"/><path d="M-34 14Q-30 31-16 31M34 14Q30 31 16 31M-42 70L-10 73M42 70L10 73" fill="none" stroke="#eaf3ff" stroke-width="4"/></g>
+ <use href="#peg" x="-25"/><use href="#peg" x="25"/>
+</g>
+<g class="wind" opacity="0" fill="none" stroke="#91b9ee" stroke-width="4" stroke-linecap="round"><path d="M103 29H172C198 29 180 4 172 16M135 42H159"/></g>
+<g class="wind" style="animation-delay:.9s" opacity="0" fill="none" stroke="#91b9ee" stroke-width="4" stroke-linecap="round"><path d="M690 29H757C782 29 768 6 759 16M718 41H747"/></g>
+</svg>

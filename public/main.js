@@ -179,17 +179,28 @@ if($('#order')){
   location.hash='order'
   $('#order').focus({preventScroll:true});$('#order').scrollIntoView()
  }
- request.oninput=()=>{error.textContent=''}
- request.onchange=()=>{$('#handoff').textContent=f.delivery.value==='pickup'?'Kirim alamat dan sepakati waktu jemput dengan admin lewat WhatsApp.':'Bawa cucian langsung ke gerai. Konfirmasi waktu kedatangan lewat WhatsApp.'}
+ function clearError(){
+  const field=request.querySelector('[aria-invalid]')
+  if(field){field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby')}
+  error.textContent=''
+ }
+ function invalid(field,message){
+  field.after(error);error.textContent=message
+  field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',error.id);field.focus()
+ }
+ request.oninput=e=>{if(e.target.hasAttribute('aria-invalid'))clearError()}
+ request.onchange=()=>{$('#handoff').textContent=f.delivery.value==='pickup'?'Kirim alamat dan atur waktu jemput di WhatsApp':'Tanyakan jam buka gerai lewat WhatsApp sebelum berangkat'}
  request.onsubmit=e=>{
   e.preventDefault()
   const phone=f.phone.value.replace(/[ ()-]/g,'').replace(/^(0|\+62)/,'62')
-  const name=f.customer.value.trim()
-  if(!name){error.textContent='Isi nama kamu dulu.';f.customer.focus();return}
-  if(!/^628\d{8,11}$/.test(phone)){error.textContent='Periksa nomor WhatsApp. Gunakan awalan 08 atau +628.';f.phone.focus();return}
-  const lines=['Halo Bilas, saya mau order laundry.',`Nama: ${name}`,`WhatsApp: ${phone}`]
-  if(category)lines.push('Cucian: '+category)
-  lines.push(f.delivery.value==='pickup'?'Saya ingin minta jemput. Kapan bisa dijemput?':'Saya akan antar sendiri ke gerai.')
+  const name=f.customer.value.trim().replace(/[.\s…]+$/u,'')
+  clearError()
+  if(!name)return invalid(f.customer,'Isi nama kamu dulu')
+  if(!/^628\d{8,11}$/.test(phone))return invalid(f.phone,'Masukkan nomor yang diawali 08 atau +628')
+  const pickup=f.delivery.value==='pickup'
+  const lines=['Halo Kak Bilas 👋',pickup?'Saya mau pesan laundry dengan layanan jemput':'Saya mau mengantar cucian langsung ke gerai','','*Nama:* '+name,'*WhatsApp:* +'+phone]
+  if(category)lines.push('*Jenis cucian:* '+category)
+  lines.push('',pickup?'Kapan cucian saya bisa dijemput, Kak? Saya bisa kirim lokasi di sini':'Hari ini gerainya buka sampai jam berapa, Kak?', '', 'Terima kasih 🙏')
   window.open(wa(businessWA,lines.join('\n')),'_blank','noopener')
  }
 }

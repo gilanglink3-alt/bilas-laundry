@@ -10,20 +10,22 @@
 <div class="rail"><div id="dots" role="group" aria-label="Posisi katalog"></div></div>
 <div id="prices" tabindex="0" aria-label="Daftar harga"><p class="loading">Memuat daftar harga…</p></div></section>
 <section id="order" aria-labelledby="orderTitle" tabindex="-1">
-<div><h2 id="orderTitle">Order <span>laundry</span></h2><p id="handoff">Kirim alamat dan sepakati waktu jemput dengan admin lewat WhatsApp.</p></div>
+<div class="orderIntro"><h2 id="orderTitle">Order <span>laundry</span></h2>
+<div id="catRoom" aria-hidden="true"></div></div>
 <form id="request" method="post" novalidate>
-<label>Nama<input name="customer" required autocomplete="name" placeholder="Nama kamu" maxlength="60"></label>
-<label>Nomor WhatsApp<input name="phone" type="tel" autocomplete="tel" required placeholder="08…" maxlength="22"></label>
-<fieldset><legend>Cara menyerahkan cucian</legend>
+<label>Nama<input name="customer" required autocomplete="name" enterkeyhint="next" placeholder="Nama kamu" maxlength="60"></label>
+<label>Nomor WhatsApp<input name="phone" type="tel" autocomplete="tel" required placeholder="Contoh: 0812 3456 7890" maxlength="22"></label>
+<fieldset><legend>Cuciannya mau diantar atau dijemput?</legend>
 <label><input type="radio" name="delivery" value="pickup" checked><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17V5h13v12H8m7-9h4l3 5v4h-1m-4 0h-2M2 17h2"/><circle cx="6" cy="17" r="2"/><circle cx="19" cy="17" r="2"/></svg>Minta jemput</label>
 <label><input type="radio" name="delivery" value="store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11v10h16V11M2 9l2-6h16l2 6a3.33 3.33 0 0 1-6.67 0 3.33 3.33 0 0 1-6.66 0A3.33 3.33 0 0 1 2 9ZM9 21v-6h6v6"/></svg>Antar sendiri</label>
-</fieldset><p id="orderError" role="alert"></p>
-<button class="primary">Lanjut ke WhatsApp ↗</button></form></section>
+</fieldset><p id="handoff" aria-live="polite">Kirim alamat dan atur waktu jemput di WhatsApp</p><p id="orderError" role="alert"></p>
+<button class="primary"><img src="asset/whatsapp.svg" width="22" height="22" alt="">Lanjut ke WhatsApp</button></form></section>
+<script defer src="asset/kucing.js"></script>
 <section id="cara" class="split"><img src="asset/guide.webp" width="1100" height="733" alt="Memilih program pencucian di mesin cuci" loading="lazy"><div><h2>Dari jemput<br>sampai <span>siap diambil</span></h2><ol><li><h3>Antar atau minta jemput</h3>Isi nama dan nomor WhatsApp, lalu pilih cara menyerahkan cucian. Kalau ingin dijemput, kirim alamat dan waktu jemput lewat WhatsApp.</li><li><h3>Ditimbang dan diberi nota</h3>Admin menimbang cucian, lalu sistem menghitung total, estimasi selesai, dan kode nota. Nota dikirim lewat WhatsApp.</li><li><h3>Cek status, lalu ambil</h3>Masukkan kode nota di halaman Cek Status. Kami kabari lewat WhatsApp saat cucian sudah siap diambil.</li></ol></div></section>
 <section id="faq" class="split" aria-labelledby="faqTitle">
  <div class="faqIntro">
   <h2 id="faqTitle">Sebelum <span>minta jemput</span></h2>
-  <img class="crew" src="bilas-laundry.svg" width="960" height="540" alt="Karyawan Bilas Laundry menyetrika dan melipat handuk" style="width:100%;height:auto">
+  <img class="crew" src="bilas-laundry.svg" width="960" height="540" alt="Staf Bilas menyetrika dan melipat handuk di depan jemuran yang tertiup angin" style="width:100%;height:auto;background:url(asset/jemuran-faq.svg) center/contain no-repeat">
  </div>
  <div class="questions">
   <details open><summary>Bagaimana cara memesan?</summary><p>Antar cucian ke gerai atau minta jemput lewat WhatsApp. Untuk penjemputan, kirim nama, alamat, jenis cucian, dan waktu yang kamu inginkan.</p></details>
