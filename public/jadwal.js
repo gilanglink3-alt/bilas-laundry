@@ -4,7 +4,7 @@
  const dot=k=>`<i aria-hidden="true" class="routeDot kind${k}"></i>`
  function pickTime(form,trigger){
   const title=$('#sheetTitle').textContent,scroll=sheet.scrollTop,input=form.elements.time
-  const value=(input.value||'09:00').split(':')
+  const start=(input.value||'09:00').split(':').map(Number)
   panel('Jam jemput','editor')
   function back(e){
    e?.preventDefault();sheet.removeEventListener('cancel',back);$('#dismissSheet').onclick=()=>sheet.close()
@@ -12,27 +12,65 @@
   }
   sheet.addEventListener('cancel',back);$('#dismissSheet').onclick=back
   const clock=document.createElement('div');clock.id='routeClock';options.append(clock)
-  clock.innerHTML=`<div class="timeDisplay"><input aria-label="Isi jam" maxlength="2" inputmode="numeric"> : <input aria-label="Isi menit" maxlength="2" inputmode="numeric"></div><div class="clockColumns"></div><button type="button" class="primary"></button>`
-  const fields=[...clock.querySelectorAll('input')],apply=clock.querySelector('.primary')
-  function show(){
-   const time=fields.map(f=>f.value.padStart(2,'0'))
-   apply.disabled=fields.some((f,i)=>!/^\d{1,2}$/.test(f.value)||+f.value>(i?59:23))
-   apply.textContent=apply.disabled?'Isi jam 00–23 dan menit 00–59':'Pakai jam '+time.join(':')
-   clock.querySelectorAll('[data-part]').forEach(b=>b.setAttribute('aria-pressed',b.textContent===time[b.dataset.part]))
+  clock.innerHTML=`<p class="timeHint">Geser kolom jam dan menit, atau ketik langsung.</p><div class="timeDisplay"><input aria-label="Isi jam" maxlength="2" inputmode="numeric"> : <input aria-label="Isi menit" maxlength="2" inputmode="numeric"></div><div class="timeQuick" role="group" aria-label="Pilihan cepat"></div><div class="clockWheels"></div><button type="button" class="primary"></button>`
+  const fields=[...clock.querySelectorAll('.timeDisplay input')],apply=clock.querySelector('.primary'),wheels=[]
+  const valid=()=>fields.every((f,i)=>/^\d{1,2}$/.test(f.value.trim())&&+f.value<=(i?59:23))
+  const time=()=>fields.map(f=>f.value.trim().padStart(2,'0')).join(':')
+  function preview(){
+   const ok=valid()
+   apply.disabled=!ok;apply.textContent=ok?'Pakai jam '+time():'Isi jam 00–23 dan menit 00–59'
+   clock.querySelectorAll('.timeQuick button').forEach(b=>b.setAttribute('aria-pressed',String(ok&&b.textContent===time())))
   }
-  for(const [i,label] of ['Jam','Menit'].entries()){
-   fields[i].value=value[i];fields[i].onfocus=()=>fields[i].select();fields[i].oninput=show
-   fields[i].onblur=()=>{if(fields[i].value)fields[i].value=fields[i].value.padStart(2,'0')}
-   const column=document.createElement('div');column.textContent=i?'Menit cepat':'Jam · 24 jam';clock.querySelector('.clockColumns').append(column)
-   const list=document.createElement('div');column.append(list)
-   for(let n=0;n<(i?60:24);n+=i?15:1){
-    const b=document.createElement('button');b.type='button';b.textContent=String(n).padStart(2,'0');b.setAttribute('aria-label',label+' '+b.textContent)
-    b.dataset.part=i;list.append(b)
-    b.onclick=()=>{fields[i].value=b.textContent;show()}
+  function mark(i,n){
+   wheels[i].list.querySelectorAll('button').forEach(b=>{
+    const on=+b.dataset.value===n;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1
+   })
+  }
+  function setValue(i,val,behavior){
+   const n=Math.max(0,Math.min(i?59:23,+val))
+   fields[i].value=String(n).padStart(2,'0');mark(i,n)
+   const list=wheels[i].list,top=n*44
+   if(behavior==='instant')list.scrollTop=top;else list.scrollTo({top,behavior:'smooth'})
+   preview()
+  }
+  for(const [i,[label,max]] of [['Jam',24],['Menit',60]].entries()){
+   const wrap=document.createElement('div');wrap.className='clockWheel'
+   const cap=document.createElement('span');cap.className='wheelLabel';cap.textContent=label
+   const list=document.createElement('div');list.className='wheelList';list.tabIndex=0;list.setAttribute('role','listbox');list.setAttribute('aria-label',label)
+   for(let n=0;n<max;n++){
+    const b=document.createElement('button');b.type='button';b.textContent=String(n).padStart(2,'0');b.dataset.value=n;b.setAttribute('role','option');b.setAttribute('aria-label',label+' '+b.textContent)
+    b.onclick=()=>setValue(i,n,'smooth');list.append(b)
    }
+   let settle
+   list.addEventListener('scroll',()=>{
+    clearTimeout(settle)
+    settle=setTimeout(()=>{
+     const n=Math.max(0,Math.min(max-1,Math.round(list.scrollTop/44)))
+     if(+fields[i].value!==n){fields[i].value=String(n).padStart(2,'0');mark(i,n);preview()}
+    },80)
+   },{passive:true})
+   list.addEventListener('keydown',e=>{
+    if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return
+    e.preventDefault()
+    const cur=+fields[i].value||0,n=e.key==='Home'?0:e.key==='End'?max-1:e.key==='ArrowUp'?Math.max(0,cur-1):Math.min(max-1,cur+1)
+    setValue(i,n,'smooth')
+   })
+   wrap.append(cap,list);clock.querySelector('.clockWheels').append(wrap);wheels.push({list})
   }
-  show();apply.onclick=()=>{input.value=trigger.textContent=fields.map(f=>f.value.padStart(2,'0')).join(':');back()}
-  clock.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+  fields.forEach((f,i)=>{
+   f.value=String(start[i]).padStart(2,'0');f.onfocus=()=>f.select()
+   f.oninput=()=>{f.value=f.value.replace(/\D/g,'');preview()}
+   f.onblur=()=>{if(valid())setValue(i,+f.value,'smooth')}
+   f.onkeydown=e=>{if(e.key==='Enter'&&!apply.disabled){e.preventDefault();apply.click()}}
+  })
+  for(const t of ['08:00','10:00','13:00','16:00']){
+   const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-label','Pakai jam '+t)
+   b.onclick=()=>{const [h,m]=t.split(':');setValue(0,+h,'smooth');setValue(1,+m,'smooth')}
+   clock.querySelector('.timeQuick').append(b)
+  }
+  setValue(0,start[0],'instant');setValue(1,start[1],'instant')
+  apply.onclick=()=>{if(apply.disabled)return;input.value=trigger.textContent=time();back()}
+  wheels[0].list.querySelector('.on')?.focus({preventScroll:true})
  }
  function bookingForm(o=null){
   panel(o?'Edit jemput':'Tambah jemput','editor');options.onkeydown=null
@@ -109,7 +147,7 @@
   if($('#schedule').hidden&&!selected)return
   $('#routeSummary').innerHTML=[...names,'Lewat jadwal'].map((n,k)=>{
    const num=due.filter(e=>k===3?e.date<today:e.k===k&&e.date===today).length
-   return `<button data-kind="${k}" ${num?'':'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg><span>${n}</span><b>${num}</b></button>`
+   return `<button data-kind="${k}" ${num?'':'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg><b>${num}</b><span>${n}</span></button>`
   }).join('')
   $('#routeSummary').setAttribute('aria-label','Tugas hari ini')
   const tomorrow=new Date(today+'T12:00');tomorrow.setDate(tomorrow.getDate()+1)
