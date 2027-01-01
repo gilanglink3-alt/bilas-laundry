@@ -5,6 +5,21 @@ const firebaseConfig = {
 }
 const $=s=>document.querySelector(s)
 const wa=(n,text)=>`https://wa.me/${n}?text=${encodeURIComponent(text)}`
+const socialNames={instagram:'Instagram',facebook:'Facebook'}
+function socialURL(network,value){
+ const raw=typeof value==='string'?value.trim():''
+ if(!raw)return ''
+ const host=network+'.com'
+ const label=raw.replace(/^@/,'')
+ if(!label.includes('/')&&/^[a-z0-9_][a-z0-9_.-]*$/i.test(label)&&!label.toLowerCase().endsWith(host))return `https://www.${host}/${label}`
+ try{
+  const u=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw)
+  if(![host,'www.'+host,'m.'+host].includes(u.hostname)||u.username||u.password||u.port)return ''
+  if(network==='facebook'&&u.pathname==='/profile.php'&&/^\d+$/.test(u.searchParams.get('id')))return `https://www.facebook.com/profile.php?id=${u.searchParams.get('id')}`
+  if(/^\/[\w.-]+\/?$/.test(u.pathname)&&!u.pathname.includes('.php'))return `https://www.${host}${u.pathname}`
+ }catch{}
+ return ''
+}
 const sdk=name=>import(`https://www.gstatic.com/firebasejs/13.5.1/firebase-${name}.js`)
 const weekNames=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu']
 function storeClosures(info={}){

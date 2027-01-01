@@ -19,13 +19,19 @@ details{border-bottom:1px solid var(--line)}summary{list-style:none;cursor:point
 #kontak a{display:flex;align-items:center;min-height:48px;color:var(--link);font:500 15px/1.55 Inter,Arial,sans-serif;white-space:normal;text-underline-offset:4px}
 #kontak a:focus-visible{outline:3px solid var(--link);outline-offset:3px}
 #kontak .storeContact a{justify-content:flex-start;width:fit-content;max-width:100%}
+#kontak .socials{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:16px}
+#kontak .socials a{justify-content:center;min-height:46px;width:46px;border:1px solid #ffffff42;border-radius:50%;background:#ffffff0d;text-decoration:none}
+#kontak .socials .chat{width:auto;gap:8px;padding:0 14px;border-radius:24px;color:white;background:#087459;border-color:#61d3b1;font-weight:600}
+#kontak .socials a:hover{background:#31527e}
+#kontak .socials .chat:hover{background:#065b45}
+#kontak .socials img{display:block;width:22px;height:22px}
 #kontak #hours,#kontak #address{display:block;margin:6px 0 0;color:#d7e4f6;font:inherit;white-space:pre-line}
 #kontak #address[href*="google.com"]:after{content:'Buka di Google Maps ↗';display:block;margin-top:8px;color:var(--link);font-weight:500}
 #kontak #address[href*="wa.me"]{color:var(--link)}
 #kontak .storeBase{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid #ffffff35;padding-top:6px}
 #kontak .storeBase>*{color:#b7cae3;font-size:13px}
 @media(min-width:700px){#kontak{grid-template-columns:1fr 1.25fr;column-gap:36px}#kontak .storeContact{grid-row:span 2}}
-@media(min-width:960px){#kontak{grid-template-columns:1fr .85fr 1.3fr;row-gap:32px}#kontak .storeContact{grid-row:auto}}
+@media(min-width:960px){#kontak{grid-template-columns:minmax(260px,1fr) .85fr 1.3fr;row-gap:32px}#kontak .storeContact{grid-row:auto}}
 @media(max-width:365px){.cover .ask{margin-left:6px;font-size:14px}.cover .primary{padding-left:12px;gap:6px;font-size:14px}.cover p{font-size:15px}.price-card li{flex-wrap:wrap}.price{text-align:left}}
 @media(prefers-reduced-motion:no-preference){.cover div{animation:in .5s ease-out}@keyframes in{from{opacity:0;transform:translateY(10px)}}}
 .rail{display:flex;gap:8px;align-items:center;justify-content:center;margin:0 auto 16px}.rail select{width:min(240px,100%);min-width:0;margin:0;font-size:15px}.rail button{padding:0;min-width:44px;font-size:21px}#play{font-size:14px;min-width:54px}

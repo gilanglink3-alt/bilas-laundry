@@ -56,6 +56,9 @@
 <section id="merchant"><h3>QRIS pada struk</h3><p>Unggah QRIS statis GoPay Merchant milik gerai. Tersimpan di browser ini saja. Cek pembayaran di GoPay sebelum menandai lunas.</p><p id="merchantName"></p>
 <input hidden id="uploadQR" type="file" accept="image/png,image/jpeg,image/webp"><button id="chooseQR">Pilih gambar QRIS</button> <button hidden id="forgetQR">Hapus QRIS</button><p id="qrMessage" role="status"></p><button class="primary" hidden id="activateQR">Gunakan untuk struk</button></section>
 <form id="store"><div class="pair"><h3>Informasi untuk pelanggan</h3><label>Alamat gerai<input name="address" maxlength="220"></label><label>Jam buka<input name="hours" maxlength="100" placeholder="08.00 – 20.00"></label>
+<label>Instagram<input name="instagram" placeholder="@username atau tautan profil" maxlength="500" autocapitalize="none" spellcheck="false" aria-describedby="socialHint"></label>
+<label>Facebook<input name="facebook" placeholder="Username atau tautan profil" maxlength="500" autocapitalize="none" spellcheck="false" aria-describedby="socialHint"></label>
+<small id="socialHint" style="grid-column:1/-1">Kosongkan kolom untuk menyembunyikan ikon dari pelanggan.</small>
 <div id="closures"><h3>Hari libur</h3><p>Pilih hari tutup setiap minggu. Estimasi selesai akan melewati hari libur.</p>
 <div id="weeklyOff" role="group" aria-label="Hari libur mingguan"></div>
 <label>Libur tanggal khusus<input type="date" name="holiday"></label><div id="specialOff"></div><p id="closureNote" role="status"></p></div>

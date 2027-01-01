@@ -144,6 +144,8 @@ suggest.onclick=()=>{
  suggest.hidden=true
  note.textContent='Cek tarif usulan. Tekan Simpan perubahan di bawah untuk menerbitkan harga.'
 }
+const profileKeys=['address','hours',...Object.keys(socialNames)]
+for(const key of Object.keys(socialNames))store.elements[key].oninput=e=>e.target.setCustomValidity('')
 async function loadProfile(){
  const {db,f}=await session
  suggest.disabled=true;store.querySelector('.primary').disabled=true
@@ -152,7 +154,7 @@ async function loadProfile(){
   rates=services.map((s,i)=>Number(data.rates?.[i])||0)
   days=services.map((s,i)=>Number(data.days?.[i])||s.days)
   closures=storeClosures(data);renderClosures()
-  for(const key of ['address','hours'])store.elements[key].value=store.elements[key].defaultValue=data[key]||''
+  for(const key of profileKeys)store.elements[key].value=store.elements[key].defaultValue=data[key]||''
   services.forEach((s,i)=>{store.elements['rate'+i].value=rates[i]?rates[i].toLocaleString('id-ID'):'';store.elements['days'+i].value=Number(data.days?.[i])||''})
   suggest.hidden=rates.every(Boolean)
   suggest.disabled=false;store.querySelector('.primary').disabled=false
@@ -166,10 +168,16 @@ store.onsubmit=async e=>{
  const changes={rates:nextRates}
  const nextClosures=storeClosures({closedDays:[...weeklyOff.querySelectorAll('[aria-pressed=true]')].map(b=>+b.value),closedDates:[...specialOff.children].map(b=>b.value)})
  for(const key of ['closedDays','closedDates'])if(nextClosures[key].join()!==closures[key].join())changes[key]=nextClosures[key]
- if(el.address.value!==el.address.defaultValue)changes.address=el.address.value.trim()
- if(el.hours.value!==el.hours.defaultValue)changes.hours=el.hours.value.trim()
+ for(const key of profileKeys){
+  const field=el[key],value=field.value.trim()
+  if(field.value===field.defaultValue)continue
+  if(socialNames[key]&&value&&!socialURL(key,value)){
+   settingsPart('profile');field.setCustomValidity(`Masukkan username atau tautan profil ${socialNames[key]} yang benar.`);field.reportValidity();return
+  }
+  changes[key]=value
+ }
  if(nextDays.some((v,i)=>v!==days[i]))changes.days=nextDays
- try{await f.setDoc(f.doc(db,'store','public'),changes,{merge:true});rates=nextRates;days=nextDays;closures=nextClosures;for(const key of ['address','hours'])el[key].defaultValue=el[key].value;note.textContent='Pengaturan tersimpan.';navigate('queue');resetSuggestions();if(location.hash==='#tarif')history.replaceState(null,'',location.pathname)}
+ try{await f.setDoc(f.doc(db,'store','public'),changes,{merge:true});rates=nextRates;days=nextDays;closures=nextClosures;for(const key of profileKeys)el[key].defaultValue=el[key].value;note.textContent='Pengaturan tersimpan.';navigate('queue');resetSuggestions();if(location.hash==='#tarif')history.replaceState(null,'',location.pathname)}
  catch{note.textContent='Pengaturan gagal disimpan.'}
 }
 function resetSuggestions(){

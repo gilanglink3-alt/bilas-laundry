@@ -147,6 +147,15 @@ async function profile(){
  }
  renderPrices()
  const addr=$('#address'),hours=$('#hours')
+ const socials=$('#kontak .socials')
+ if(socials)for(const [key,name] of Object.entries(socialNames)){
+  const url=socialURL(key,info?.[key]);if(!url)continue
+  const link=document.createElement('a'),icon=document.createElement('img')
+  link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.title=name
+  link.setAttribute('aria-label',`${name} Bilas Laundry`)
+  icon.src=`asset/${key}.svg`;icon.alt='';icon.width=icon.height=22
+  link.append(icon);socials.append(link)
+ }
  if(info?.address&&addr){addr.textContent=info.address;addr.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(info.address)}
  if(info&&hours){
   const {closedDays,closedDates}=storeClosures(info)
