@@ -58,7 +58,7 @@ body.staff #sheet:has(#bookingForm,#routeClock),body.staff #sheet.calendar{box-s
 .clockWheels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .clockWheel{display:grid;gap:5px;min-width:0}
 .wheelLabel{color:#5f7590;font:600 11.5px Inter,Arial;letter-spacing:.05em;text-transform:uppercase;text-align:center}
-.wheelList{box-sizing:border-box;height:176px;padding:66px 4px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;border:0;border-radius:14px;background:#f8fbff;box-shadow:inset 0 0 0 1px #d6e3f7;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent)}
+.wheelList{box-sizing:border-box;height:176px;padding:66px 4px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;border:0;border-radius:14px;background-color:#f8fbff;background-image:linear-gradient(#e9f2ff,#e9f2ff);background-repeat:no-repeat;background-position:center;background-size:100% 44px;box-shadow:inset 0 0 0 1px #d6e3f7;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent)}
 .wheelList::-webkit-scrollbar{display:none}
 .wheelList:focus-visible{outline:2px solid #103a80;outline-offset:1px}
 #sheet #routeClock .wheelList button{display:flex;align-items:center;justify-content:center;width:100%;height:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:10px;background:transparent;color:#2c4563;font:600 19px/1 Inter,Arial;scroll-snap-align:center}

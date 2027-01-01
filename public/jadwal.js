@@ -41,14 +41,14 @@
     const b=document.createElement('button');b.type='button';b.textContent=String(n).padStart(2,'0');b.dataset.value=n;b.setAttribute('role','option');b.setAttribute('aria-label',label+' '+b.textContent)
     b.onclick=()=>setValue(i,n,'smooth');list.append(b)
    }
-   let settle
-   list.addEventListener('scroll',()=>{
-    clearTimeout(settle)
-    settle=setTimeout(()=>{
-     const n=Math.max(0,Math.min(max-1,Math.round(list.scrollTop/44)))
-     if(+fields[i].value!==n){fields[i].value=String(n).padStart(2,'0');mark(i,n);preview()}
-    },80)
-   },{passive:true})
+   let frame=0
+   const markCenter=()=>{
+    frame=0
+    const n=Math.max(0,Math.min(max-1,Math.round(list.scrollTop/44)))
+    if(+fields[i].value===n)return
+    fields[i].value=String(n).padStart(2,'0');mark(i,n);preview()
+   }
+   list.addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(markCenter)},{passive:true})
    list.addEventListener('keydown',e=>{
     if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return
     e.preventDefault()
