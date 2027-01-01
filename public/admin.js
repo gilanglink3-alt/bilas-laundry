@@ -30,6 +30,7 @@ for(const select of [fields.category,rateGroup,itemFilter]){
 const tabs=desk.querySelectorAll('[data-view]')
 exit.before(desk.querySelector('nav'))
 function navigate(view){
+ if(view==='schedule')window.refreshAgenda?.(todayISO())
  if(view===createPage.id&&!activeCode)openNew()
  for(const tab of tabs){
   const active=tab.dataset.view===view
@@ -93,6 +94,8 @@ function showRates(){
 }
 rateGroup.value='0';rateGroup.onchange=showRates;showRates()
 const basket=$('#basket'),lineTemplate=basket.firstElementChild.cloneNode(true),syncDate=calendar(fields.pickup)
+const syncCollection=calendar(fields.pickupAt)
+fields.pickupAt.onchange=()=>{$('#collectLocation').hidden=!fields.pickupAt.value}
 const syncItem=picker(itemFilter,'Kategori pesanan'),syncFilter=picker(filter,'Filter pesanan')
 picker($('#range'),'Periode grafik');const syncGroup=picker(rateGroup,'Kategori layanan')
 store.addEventListener('invalid',e=>{
@@ -195,6 +198,7 @@ function resetSuggestions(){
  showRates()
 }
 function clearDesk(){
+ bookings=[];sourceBooking=null;$('#agenda').replaceChildren();$('#nextRoutes').replaceChildren();$('#routeCount').hidden=true
  cancelled=[];returning.replaceChildren();clearTimeout(searchTimer);pageIndex=0
  $('#slip').close()
  resetSuggestions()
@@ -240,7 +244,8 @@ session.then(({auth,a,db,f})=>a.onAuthStateChanged(auth,user=>{
   if(desk.hidden){login.hidden=true;loginState()}
   note.textContent='';desk.hidden=false
   const all=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.created||0)-(a.created||0)||a.id.localeCompare(b.id))
-  orders=all.filter(o=>!o.cancelledAt);cancelled=all.filter(o=>o.cancelledAt)
+  bookings=all.filter(o=>o.booking&&!o.cancelledAt)
+  orders=all.filter(o=>!o.booking&&!o.cancelledAt);cancelled=all.filter(o=>!o.booking&&o.cancelledAt)
   draw()
  },()=>{clearDesk();login.hidden=true;exit.hidden=false;note.textContent='Akses ditolak. Periksa UID staf dan aturan Firestore, lalu keluar.'})
  })).catch(()=>loginState('','Tidak bisa terhubung. Periksa internet lalu muat ulang halaman.'))
@@ -363,10 +368,14 @@ function updateSummary(){
  return {lines,total,due}
 }
 add.oninput=updateSummary
-function openNew(){
+let bookings=[],sourceBooking=null
+function openNew(booking=null){
+ sourceBooking=booking
  add.reset();syncHandover();returning.replaceChildren();selectedAddress='';alertBox.textContent=''
- activeCode=newCode();$('#codeInfo').textContent='Kode nota: '+activeCode
- fields.pickup.min=todayISO();syncDate();basket.replaceChildren();addLine(itemFilter.value||'0')
+ activeCode=booking?.id||newCode();$('#codeInfo').textContent='Kode nota: '+activeCode
+ fields.pickupAt.closest('label').hidden=!!booking
+ if(booking){fields.customer.value=booking.name;fields.phone.value=booking.phone;selectedAddress=booking.pickupAddress;$('#codeInfo').textContent+=' · Sudah dijemput'}
+ fields.pickup.min=todayISO();syncDate();syncCollection();fields.pickupAt.onchange();basket.replaceChildren();addLine(itemFilter.value||'0')
 }
 let cancelled=[],cached=true
 const pending=new Set()
@@ -391,6 +400,7 @@ async function save(id,data,previous=null,action='Pesanan dibuat'){
    const event={at:updated,actor:auth.currentUser?.email||auth.currentUser?.uid||'Staf',action}
    const next={...old,...data,updated,revision,history:[...(old?.history||[]),event]}
    tx.set(ref,next)
+   if(next.booking)return
    if(next.cancelledAt){tx.delete(tracking);return}
    const status={service:next.service,step:next.step,updated,due:next.due||'',pickup:next.pickup||''}
    if(withPayment&&typeof next.paid==='boolean'&&Number.isSafeInteger(next.total)&&next.total>=0){
@@ -472,12 +482,14 @@ function manageOrder(o){
  form.insertAdjacentHTML('beforeend',`<label>Nama pelanggan<input name="customer" required maxlength="60" value="${esc(o.name)}"></label>
  <label>WhatsApp<input type="tel" name="phone" required value="${esc(o.phone.replace(/^62/,'0'))}"></label>
  <label>Estimasi selesai<input type="date" name="due" value="${esc(o.due)}"></label>
+ <label>Jemput cucian oleh Bilas<input type="date" name="pickupAt" value="${esc(o.pickupAt)}"></label>
+ <label>Alamat jemput<input name="pickupAddress" maxlength="200" value="${esc(o.pickupAddress)}"></label>
  <label>Jadwal ambil atau antar<input type="date" name="pickup" value="${esc(o.pickup)}"></label>
  <label>Alamat (kosongkan jika diambil di gerai)<input name="address" maxlength="200" value="${esc(o.address)}"></label>
  <button class="primary">Simpan perubahan</button><p role="alert"></p>
  ${o.paid?'<button type="button" class="danger">Koreksi pelunasan</button>':'<details><summary>Batalkan pesanan</summary><label>Alasan pembatalan<input name="reason" maxlength="180"></label><p>Nota diarsipkan dan tautan pelacakan dinonaktifkan.</p><button type="button" class="danger">Konfirmasi pembatalan</button></details>'}`)
   const el=form.elements,error=form.querySelector('[role=alert]')
-  calendar(el.due,'Estimasi selesai');calendar(el.pickup,'Jadwal ambil atau antar')
+  calendar(el.due,'Estimasi selesai');calendar(el.pickupAt,'Jemput cucian');calendar(el.pickup,'Jadwal ambil atau antar')
  async function commit(changes,action){
   try{await save(o.id,changes,o,action);if(form.isConnected)sheet.close()}
   catch(e){error.textContent=e.message}
@@ -488,7 +500,11 @@ function manageOrder(o){
   if(!name||!/^628\d{8,11}$/.test(phone)){error.textContent='Periksa nama dan nomor WhatsApp.';return}
   if(o.delivery==='diantar'&&!o.address&&!address){error.textContent='Lengkapi alamat untuk pesanan antar.';return}
   const changes={name,phone,address,delivery:address?'diantar':'diambil',due:el.due.value,pickup:el.pickup.value}
-  const labels={name:'nama',phone:'WhatsApp',address:'alamat',delivery:'penyerahan',due:'estimasi',pickup:'jadwal'}
+  changes.pickupAt=el.pickupAt.value
+  changes.pickupAddress=changes.pickupAt?el.pickupAddress.value.trim():''
+  if(changes.pickup&&changes.pickupAt>changes.pickup){error.textContent='Tanggal jemput harus sebelum atau sama dengan tanggal penyerahan.';return}
+  if(o.pickedUpAt&&changes.pickupAt!==o.pickupAt)changes.pickedUpAt=0
+  const labels={name:'nama',phone:'WhatsApp',address:'alamat',delivery:'penyerahan',due:'estimasi',pickup:'jadwal',pickupAt:'tanggal jemput',pickupAddress:'alamat jemput',pickedUpAt:'status jemput'}
   const changed=Object.keys(changes).filter(k=>changes[k]!== (o[k]||''))
   if(!changed.length){sheet.close();return}
   commit(changes,'Diedit: '+changed.map(k=>labels[k]).join(', '))
@@ -551,6 +567,8 @@ add.onsubmit=async e=>{
   return
  }
  if(pickup&&pickup<todayISO()){formError('Jadwal tidak boleh sebelum hari ini.',fields.pickup);return}
+ const pickupAt=fields.pickupAt.value
+ if(pickupAt&&(pickupAt<todayISO()||pickup&&pickupAt>pickup)){formError('Pilih tanggal jemput mulai hari ini hingga tanggal penyerahan.',fields.pickupAt.nextElementSibling);return}
  const address=fields.address.value.trim()
  if(fields.delivery.value==='diantar'&&!address){formError('Isi alamat pengantaran.',fields.address);return}
  const paid=fields.initialPaid.value==='true',method=paid?fields.method.value:''
@@ -565,7 +583,10 @@ add.onsubmit=async e=>{
  const data={name:fields.customer.value.trim(),phone,service:lines[0].service,lines,total,step:0,due,pickup,delivery:fields.delivery.value,paid,paidAt:paid?Date.now():0,paymentMethod:paid?method:'',cashReceived:paid&&method==='Tunai'?cashReceived:0,change:paid&&method==='Tunai'?change:0,created:Date.now(),v:2}
  try{
   if(data.delivery==='diantar')data.address=address
-  await save(id,data,null,paid?`Dibuat dan lunas · ${method}${method==='Tunai'?` · diterima ${money(cashReceived)}, kembali ${money(change)}`:''}`:'Pesanan dibuat')
+  if(pickupAt){data.pickupAt=pickupAt;data.pickupAddress=fields.pickupAddress.value.trim()}
+  if(sourceBooking)Object.assign(data,{booking:false,pickupAt:sourceBooking.pickupAt,pickupAddress:sourceBooking.pickupAddress,pickedUpAt:sourceBooking.pickedUpAt})
+  await save(id,data,sourceBooking,paid?`Dibuat dan lunas · ${method}${method==='Tunai'?` · diterima ${money(cashReceived)}, kembali ${money(change)}`:''}`:'Pesanan dibuat')
+  sourceBooking=null
   if(activeCode!==id)return
   pageIndex=0
   const o={...data,id};$('#search').value='';filter.value='all';itemFilter.value='';activeCode='';navigate('queue');draw();window.scrollTo(0,0);openSlip(id,o,notaText(o))
@@ -743,7 +764,7 @@ function draw(){
   if(!key)return
   showOrders(key,true);$('[data-view=queue]').focus({preventScroll:true})
  }
- drawReport();overview();renderList()
+ drawReport();overview();renderList();window.refreshAgenda?.()
 }
 async function advanceOrder(o,button){
  const status=stageState(o),{flow,step:state}=status,next=state+1
@@ -825,6 +846,7 @@ function renderList(){
   const deliver=o.delivery==='diantar',day=deadline(o,stage)
   const handover=stage==='ready'?(deliver?'Siap antar':'Siap diambil'):deliver?'Antar':o.pickup?'Ambil':''
   const dates=[o.due&&stage==='process'?'Estimasi '+date(o.due):'',stage!=='done'&&handover?handover+(o.pickup?' '+date(o.pickup):''):''].filter(Boolean)
+  if(o.pickupAt&&!o.pickedUpAt&&stage!=='done')dates.unshift('Jemput '+date(o.pickupAt))
   if(day&&day<=summaryDay){card.dataset.urgency=day<summaryDay?'late':'today';dates.unshift(day<summaryDay?'Terlambat':'Hari ini')}
   const phone=o.phone.replace(/^\+?62/,'0')
   card.innerHTML=`<div class="customer"><div><h3>${esc(o.name)}</h3><a class="tracking" aria-label="Lihat status ${esc(o.id)}">${esc(o.id)} ↗</a><div class="phoneRow"><span>${esc(phone)}</span><a class="contact" aria-label="WhatsApp ${esc(o.name)}">WhatsApp</a></div></div></div>

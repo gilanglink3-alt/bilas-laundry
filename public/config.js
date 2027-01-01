@@ -5,10 +5,14 @@ const firebaseConfig = {
 }
 const $=s=>document.querySelector(s)
 const wa=(n,text)=>`https://wa.me/${n}?text=${encodeURIComponent(text)}`
-const socialNames={instagram:'Instagram',facebook:'Facebook'}
+const socialNames={instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok'}
 function socialURL(network,value){
  const raw=typeof value==='string'?value.trim():''
  if(!raw)return ''
+ if(network==='tiktok'){
+  const user=raw.match(/^(?:(?:https?:\/\/)?(?:(?:www|m)\.)?tiktok\.com\/@|@?)([\w.]{1,24})\/?(?:[?#].*)?$/i)?.[1]
+  return user&&!user.endsWith('.')&&!/^(?:www\.)?tiktok\.com$/i.test(user)?`https://www.tiktok.com/@${user}`:''
+ }
  const host=network+'.com'
  const label=raw.replace(/^@/,'')
  if(!label.includes('/')&&/^[a-z0-9_][a-z0-9_.-]*$/i.test(label)&&!label.toLowerCase().endsWith(host))return `https://www.${host}/${label}`

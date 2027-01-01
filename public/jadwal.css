@@ -1,0 +1,77 @@
+#routeCount{margin-left:5px;padding:0 5px;border-radius:12px;background:#ac3b12;color:white;font:600 12px/19px Inter,Arial,sans-serif}
+body.staff header>nav #new,#schedule #addRoute,#agenda [data-act=convert]{background:linear-gradient(#286df4,#104ed4);box-shadow:inset 0 1px 1px #ffffff66,0 3px #073aab,0 6px 12px #104fc528;color:white;font-weight:600}
+body.staff header>nav #new{border-radius:14px;margin-block:4px}
+body.staff header>nav #new svg{stroke:currentColor;stroke-width:2.3}
+body.staff header>nav #new:hover,#schedule #addRoute:hover{filter:brightness(.94)}
+body.staff header>nav #new:active,#schedule #addRoute:active{translate:0 2px;box-shadow:0 1px #073aab}
+@media(prefers-reduced-motion:no-preference){body.staff header>nav #new,#schedule #addRoute{transition:translate .15s,box-shadow .15s,filter .15s}}
+#routeSummary{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:16px;background:white;border:1px solid var(--line);padding:14px 0;border-radius:16px}
+#routeSummary div{padding:0 16px;color:var(--manage-muted);font-size:14px}
+#routeSummary div+div{border-left:1px solid var(--line)}
+#routeSummary i{margin-right:6px}
+#routeSummary b{display:block;font-size:24px;color:var(--ink)}
+#routeSummary div:last-child b{color:#ac3b12}
+.routeSide{display:grid;gap:16px;min-width:0}
+#schedule #nextRoutes button{width:100%;text-align:left;justify-content:space-between;border-radius:0;padding:10px 0;background:transparent;border-bottom:1px solid var(--line);gap:8px}
+#nextRoutes button span:first-child{color:var(--ink);overflow-wrap:anywhere}
+#nextRoutes button span:last-child{flex:none}
+#nextRoutes i{margin-right:7px}
+#nextRoutes small{display:block;padding-left:13px;color:var(--muted);font-weight:400;font-size:13px}
+#agenda,#nextRoutes{overflow-wrap:anywhere}
+.bookingWhen{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
+#bookingForm :is(label,input){min-width:0;width:100%}
+#bookingForm[aria-busy=true]{opacity:.65;pointer-events:none}
+@media(max-width:800px){.routeSide{display:contents}#upcoming{order:3}}
+@media(max-width:600px){
+ body.staff header>nav #new{align-self:center;width:min(58px,100%);height:58px;justify-self:center;margin:0;border-radius:50%;transform:translateY(-9px);outline:4px solid white}
+ body.staff header>nav #new svg{height:25px;width:25px}
+ #routeSummary div{font-size:12px;padding:0 4px;text-align:center}
+ #routeSummary i{display:none}
+ #routeSummary b{font-size:20px}
+ #routeSummary{margin-bottom:10px;padding:9px 0}
+}
+#schedule{max-width:1000px;margin:auto;padding-bottom:24px}
+#schedule .pageHead{align-items:center;justify-content:space-between;margin-bottom:14px}
+.routeLayout{display:grid;grid-template-columns:minmax(300px,42%) minmax(0,1fr);align-items:start;gap:16px}
+#schedule .surfaceCard{min-width:0;margin:0;padding:18px}
+#schedule h3{font-size:21px;letter-spacing:-.03em;margin:0}
+#schedule :is(button,a){display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border:0;border-radius:9px;background:var(--blue-soft);color:#164fb9;font:600 14px Inter,Arial,sans-serif;cursor:pointer;text-decoration:none}
+#schedule :is(button,a):hover{background:#d9e8ff}
+#schedule :is(button,a):active{box-shadow:inset 0 0 0 2px var(--blue)}
+#schedule :is(button,a):focus-visible{outline:2px solid #103a80;outline-offset:1px}
+#schedule button:disabled{opacity:.6;cursor:wait}
+.monthBar,.routeLinks,#routeKey{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+#schedule .monthBar [data-shift]{width:44px;font:26px Arial;background:transparent}
+#schedule #goToday{white-space:nowrap}
+#sheet #bookingForm{gap:12px;padding-top:12px}
+#sheet #bookingForm label{margin:0}
+#sheet #bookingForm [role=alert]:empty{display:none}
+.routeWeek,#routeDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:2px}
+.routeWeek{margin:14px 0 6px;color:var(--manage-muted);font-size:12px}
+#routeDays button{padding:6px 0 2px;gap:4px;flex-direction:column;color:var(--ink);background:transparent;font-weight:500}
+#routeDays button[aria-current]{box-shadow:inset 0 0 0 1px var(--blue)}
+#routeDays button[aria-pressed=true],#agenda button[data-act=collect][aria-pressed=false],#agenda button[data-act=handover]{background:var(--blue);color:white}
+#routeDays span{display:flex;gap:3px;height:6px}
+.routeDot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--blue);vertical-align:middle}
+.kind1{background:#d26400}.kind2{background:#098169}
+#routeDays [aria-pressed=true] i{box-shadow:0 0 0 1px white}
+#routeKey{margin-top:12px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--manage-text)}
+#routeKey i,#agenda h4 i{margin-right:6px}
+#agenda h4{margin:20px 0 0;font-size:14px;color:var(--manage-text);padding-bottom:8px;border-bottom:1px solid var(--line)}
+#agenda .routeTask{padding:12px 0 4px;font-size:14px}
+#agenda .routeTask+.routeTask{border-top:1px solid var(--line);margin-top:8px}
+#agenda strong{font-size:17px;margin-right:6px}
+#agenda small,#agenda p{font-size:14px;color:var(--manage-muted)}
+.routeState{font-weight:600;margin-top:4px}
+.routeLinks{margin-top:8px;justify-content:start}
+#agenda a{background:#e6f7ef;color:#076144}
+@media(max-width:800px){.routeLayout{grid-template-columns:1fr;gap:12px}#schedule .surfaceCard{padding:12px}}
+@media(min-width:601px) and (max-width:1023px){body.staff header>nav button span{display:none}body.staff header>nav button{padding-inline:6px;font-size:13px}}
+@media(max-width:600px){
+ body.staff:has(#desk:not([hidden])) header>nav{grid-template-columns:repeat(5,minmax(0,1fr));width:min(480px,100% - 12px)}
+ body.staff header>nav button{font-size:clamp(11px,3.2vw,14px);white-space:nowrap}
+ #routeCount{position:absolute;top:0;left:50%}
+ #schedule{padding-bottom:92px}
+ #schedule h3{font-size:19px}
+ #routeKey{font-size:12px;gap:4px}
+}

@@ -99,9 +99,9 @@ function calendar(input,editorTitle,onHoliday){
   if(editorTitle){
    sheet.addEventListener('cancel',cancel);$('#dismissSheet').onclick=back
   }
-   panel(onHoliday?'Tambah tanggal libur':editorTitle||(form.elements.delivery.value==='diantar'?'Rencana diantar':'Rencana diambil'),'calendar');options.onkeydown=null
+   panel(onHoliday?'Tambah tanggal libur':editorTitle||input.dataset.title||(form.elements.delivery.value==='diantar'?'Rencana diantar':'Rencana diambil'),'calendar');options.onkeydown=null
   const today=todayISO(),month=new Date((input.value||today).slice(0,7)+'-01T12:00')
-   const select=value=>{if(onHoliday){back();if(value)onHoliday(value);return}input.value=value;sync();back()}
+   const select=value=>{if(onHoliday){back();if(value)onHoliday(value);return}input.value=value;sync();back();input.dispatchEvent(new Event('change'))}
   const arrow=dir=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${dir<0?'M14.5 5L7.5 12l7 7':'M9.5 5l7 7-7 7'}"/></svg>`
   function render(){
    const key=iso(month).slice(0,7)

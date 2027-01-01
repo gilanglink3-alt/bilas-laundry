@@ -3,6 +3,8 @@
 <link rel="stylesheet" href="kasir.css">
 <link rel="stylesheet" href="masuk.css">
 <link rel="stylesheet" href="kelola.css">
+<link rel="stylesheet" href="jadwal.css">
+<script defer src="jadwal.js"></script>
 <header><a class="logo" href="./"><img src="logo.svg" alt="">Bilas</a><a class="back" href="./">Kembali ke beranda</a><button hidden id="exit"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg>Keluar</button></header>
 <main>
 <div class="signin">
@@ -25,10 +27,11 @@
 <output id="syncState" hidden></output>
 <section hidden id="desk">
 <nav aria-label="Menu staf"><small>Ruang staf</small>
-<button data-view="queue" aria-current="page" aria-label="Daftar Pesanan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18l-4-2-4 2-4-2-4 2zM8 8h8M8 13h6"/></svg><span>Daftar </span>Pesanan<b id="activeBadge" hidden></b></button>
+<button data-view="queue" aria-current="page" aria-label="Daftar Pesanan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18l-4-2-4 2-4-2-4 2zM8 8h8M8 13h6"/></svg>Pesanan<b id="activeBadge" hidden></b></button>
+<button data-view="schedule" aria-controls="schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18m-13 5 3 3 5-5"/></svg>Jadwal<b id="routeCount" hidden></b></button>
 <button id="new" data-view="createPage" aria-controls="createPage" aria-label="Buat Pesanan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Buat<span> Pesanan</span></button>
 <button data-view="laporan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h17M9 15v-4m5 4V5m5 10V8"/></svg>Laporan</button>
-<button data-view="settings" aria-label="Tarif dan gerai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="6" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg><span>Tarif &amp; </span>Gerai</button></nav>
+<button data-view="settings" aria-label="Tarif dan gerai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="6" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Gerai</button></nav>
 
 <section id="laporan" hidden>
 <div class="pageHead manageHead">
@@ -75,6 +78,18 @@
  <section class="surfaceCard statusCard"><div class="sectionHead"><span class="sectionIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></span><div><h3>Status seluruh pesanan</h3><p>Tekan kartu untuk membuka daftar pesanan.</p></div></div><div id="count"></div></section>
 </div></section>
 
+<section id="schedule" hidden>
+ <div class="pageHead"><h2>Jadwal</h2><button id="addRoute">+ Tambah jemput</button></div>
+ <div id="routeSummary" role="group"></div>
+ <div class="routeLayout">
+  <div class="routeSide"><section class="surfaceCard" aria-label="Kalender bulanan">
+   <div class="monthBar"><button data-shift="-1" aria-label="Bulan sebelumnya">‹</button><h3 id="routeMonth" aria-live="polite"></h3><button data-shift="1" aria-label="Bulan berikutnya">›</button></div>
+   <div class="routeWeek" aria-hidden="true"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>
+   <div id="routeDays"></div><div id="routeKey"></div>
+  </section><section class="surfaceCard" id="upcoming"><h3>Agenda mendatang</h3><div id="nextRoutes"></div></section></div>
+  <section class="surfaceCard routeMain"><div class="monthBar"><h3 id="routeDay" aria-live="polite"></h3><button id="goToday">Hari ini</button></div><div id="routeError" role="alert"></div><div id="agenda"></div></section>
+ </div>
+</section>
 <section id="settings" hidden>
 <div class="pageHead manageHead"><div><h2>Gerai</h2></div></div>
 <div id="sections" role="group" aria-label="Bagian pengaturan gerai">
@@ -98,6 +113,7 @@
    <label><span class="fieldLabel"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Jam buka</span><input name="hours" maxlength="100" placeholder="08.00 – 20.00"></label>
    <label><span class="fieldLabel"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>Instagram</span><input name="instagram" placeholder="@username atau tautan profil" maxlength="500" autocapitalize="none" spellcheck="false" aria-describedby="socialHint"></label>
    <label><span class="fieldLabel"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v7h4v-7h3l1-4h-4V8Z"/></svg>Facebook</span><input name="facebook" placeholder="Username atau tautan profil" maxlength="500" autocapitalize="none" spellcheck="false" aria-describedby="socialHint"></label>
+   <label><span class="fieldLabel"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 3h3q1 5 5 5v3l-5-1v6a6 6 0 1 1-7-6v3a3 3 0 1 0 4 3Z"/></svg>TikTok</span><input name="tiktok" placeholder="@username atau tautan profil" maxlength="500" autocapitalize="none" spellcheck="false" aria-describedby="socialHint"></label>
   </div>
   <p class="fieldHint" id="socialHint"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>Kosongkan kolom untuk menyembunyikan ikon dari pelanggan.</p>
   <div id="closures" class="panelSection">
@@ -140,6 +156,8 @@
 <section class="panel customerPanel"><div class="panelHead"><span class="num">01</span><h2>Pelanggan</h2><p id="codeInfo"></p></div>
 <div class="pair"><label>Nama pelanggan<input name="customer" maxlength="60" required pattern=".*\S.*" placeholder="Contoh: Bu Sari"></label><label>WhatsApp<input type="tel" name="phone" required placeholder="08…"></label></div>
 <div id="returning"></div>
+<label>Jemput cucian oleh Bilas (opsional)<input type="date" name="pickupAt" data-title="Jemput cucian"></label>
+<label hidden id="collectLocation">Alamat jemput<input name="pickupAddress" maxlength="200" placeholder="Jalan, nomor rumah, patokan" autocomplete="off"></label>
 </section>
 <section class="panel orderPanel"><div class="panelHead"><span class="num">02</span><h2>Cucian</h2></div>
 <div id="basket"><section class="line"><div class="row"><strong class="lineName"></strong><button class="remove" type="button">Hapus</button></div>
