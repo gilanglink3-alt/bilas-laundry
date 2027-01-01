@@ -1,9 +1,25 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Bilas · Ruang staf</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="desk.css"><link rel="stylesheet" href="overview.css"><link rel="stylesheet" href="slip.css"><link rel="icon" href="logo.svg"></head>
 <body class="staff">
 <link rel="stylesheet" href="kasir.css">
+<link rel="stylesheet" href="masuk.css">
 <header><a class="logo" href="./"><img src="logo.svg" alt="">Bilas</a><a class="back" href="./">Kembali ke beranda</a><button hidden id="exit"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg>Keluar</button></header>
 <main>
-<div class="signin"><form id="login"><h1>Ruang <span>staf</span></h1><p>Masuk untuk mengelola pesanan dan pembayaran.</p><label>Email staf<input type="email" autocomplete="username" required placeholder="nama@contoh.com"></label><label>Kata sandi<input id="password" type="password" autocomplete="current-password" required></label><label class="reveal"><input type="checkbox" id="reveal"> Tampilkan kata sandi</label><button class="primary" type="submit">Masuk ke dasbor</button></form></div>
+<div class="signin">
+ <div class="washStage">
+  <a href="./" class="washBrand" aria-label="Bilas, kembali ke beranda"><img src="logo.svg" width="34" height="34" alt="">Bilas</a>
+  <div class="skyArt">
+   <button type="button" id="bubble" aria-label="Pantulkan gelembung Bilas"><img src="logo.svg" alt=""></button>
+  </div>
+ </div>
+ <form id="login"><h1>Ruang <span>staf</span></h1><p>Masuk dengan akun staf Bilas.</p>
+  <div class="entry"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input type="email" aria-label="Email staf" autocomplete="username" required placeholder="Email staf"></div>
+  <div class="entry"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg><input id="password" type="password" aria-label="Kata sandi" placeholder="Kata sandi" autocomplete="current-password" required>
+   <button type="button" id="reveal" aria-label="Tampilkan kata sandi" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button>
+  </div>
+  <button class="primary" type="submit">Masuk ke dasbor</button><div id="loginMessage" role="status"></div>
+  <a href="./" class="homeLink">← Kembali ke beranda</a>
+ </form>
+</div>
 <p id="note" role="status"></p>
 <output id="syncState" hidden></output>
 <section hidden id="desk">

@@ -186,27 +186,56 @@ function clearDesk(){
   profitReport.reset()
   unsubscribe();orders=[];desk.hidden=true;exit.hidden=true;activeCode='';add.reset();login.reset();login.hidden=false;$('#orders').replaceChildren();$('#search').value='';$('#count').textContent='';$('#laporanIsi').replaceChildren();$('#cashNow').replaceChildren();$('#payMix').replaceChildren();$('#checkoutPreview').replaceChildren()
 }
+const loginButton=login.querySelector('.primary'),loginMessage=$('#loginMessage')
+const bubble=$('#bubble'),motionOK=matchMedia('(prefers-reduced-motion: no-preference)')
+bubble.onpointermove=e=>{
+ if(!motionOK.matches)return
+ const r=bubble.getBoundingClientRect()
+ bubble.style.setProperty('--dx',`${(e.clientX-r.left)/r.width*18-9}%`)
+ bubble.style.setProperty('--dy',`${(e.clientY-r.top)/r.height*18-9}%`)
+}
+bubble.onpointerleave=()=>{bubble.style.removeProperty('--dx');bubble.style.removeProperty('--dy')}
+bubble.onclick=()=>{
+ bubble.getAnimations().forEach(a=>a.cancel())
+ bubble.animate(motionOK.matches?{transform:['none','scale(1.08,.88)','translateY(-13%) scale(.95,1.05)','translateY(2%) scale(1.03,.97)','none']}:{opacity:[.6,1]},{duration:motionOK.matches?720:160,easing:'ease-in-out'})
+}
+const reveal=$('#reveal'),password=$('#password')
+function showPassword(show){
+ password.type=show?'text':'password'
+ reveal.setAttribute('aria-pressed',String(show))
+}
+function loginState(label='',error=''){
+ if(label)showPassword(false)
+ reveal.disabled=!!label
+ login.setAttribute('aria-busy',String(!!label))
+ loginButton.disabled=!!label
+ loginButton.textContent=label||'Masuk ke dasbor'
+ loginMessage.textContent=error
+ for(const input of login.querySelectorAll('input'))input.disabled=!!label
+}
 session.then(({auth,a,db,f})=>a.onAuthStateChanged(auth,user=>{
- clearDesk();if(!user)return
- login.hidden=true;exit.hidden=false;note.textContent='Memeriksa akses…';loadProfile()
+ if(!user&&desk.hidden&&!login.hidden&&exit.hidden)return
+ clearDesk();loginState();if(!user)return
+ exit.hidden=false;note.textContent='';loginState('Memuat pesanan…');loadProfile()
  unsubscribe=f.onSnapshot(f.collection(db,'orders'),{includeMetadataChanges:true},snap=>{
   cached=snap.metadata.fromCache||false;syncIndicator()
   if(cached||snap.metadata.hasPendingWrites)return
+  if(desk.hidden){login.hidden=true;loginState()}
   note.textContent='';desk.hidden=false
   const all=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.created||0)-(a.created||0)||a.id.localeCompare(b.id))
   orders=all.filter(o=>!o.cancelledAt);cancelled=all.filter(o=>o.cancelledAt)
   draw()
  },()=>{clearDesk();login.hidden=true;exit.hidden=false;note.textContent='Akses ditolak. Periksa UID staf dan aturan Firestore, lalu keluar.'})
-})).catch(()=>note.textContent='Firebase belum dapat dimuat. Periksa internet dan muat ulang halaman.')
-$('#reveal').onchange=e=>$('#password').type=e.target.checked?'text':'password'
-login.onreset=()=>$('#password').type='password'
+ })).catch(()=>loginState('','Tidak bisa terhubung. Periksa internet lalu muat ulang halaman.'))
+reveal.onclick=()=>showPassword(password.type==='password')
+login.onreset=()=>showPassword(false)
 login.onsubmit=async e=>{
- e.preventDefault();login.querySelector('button').disabled=true;note.textContent='Memeriksa akun…'
+ e.preventDefault();if(loginButton.disabled)return
+ loginState('Memeriksa akun…')
  try{const {auth,a}=await session;await a.signInWithEmailAndPassword(auth,login[0].value.trim(),login[1].value)}
- catch(err){note.textContent=err.code==='auth/operation-not-allowed'?'Aktifkan Email/Password di Firebase.':'Gagal masuk. Periksa akun, konfigurasi Firebase, dan koneksi.'}
- finally{login.querySelector('button').disabled=false}
+ catch(err){loginState('',err.code==='auth/network-request-failed'?'Koneksi terputus. Coba lagi.':err.code==='auth/too-many-requests'?'Terlalu banyak percobaan. Coba lagi nanti.':'Belum bisa masuk. Periksa email dan kata sandi.')}
 }
-exit.onclick=async()=>{const {a,auth}=await session;clearDesk();note.textContent='';await a.signOut(auth)}
+exit.onclick=async()=>{const {a,auth}=await session;clearDesk();loginState();note.textContent='';await a.signOut(auth)}
 const estDays=i=>Number(days[i])||services[i].days
 function addLine(categoryId='0'){
  const row=lineTemplate.cloneNode(true),[category,service]=row.querySelectorAll('select'),[weight,rate]=row.querySelectorAll('input')

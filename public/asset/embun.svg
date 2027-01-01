@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" fill="none">
+ <defs>
+  <radialGradient id="water" cx=".5" cy=".5" r=".5">
+   <stop stop-color="#0057dc" stop-opacity=".3"/><stop offset=".65" stop-color="#047bfa" stop-opacity=".42"/><stop offset=".83" stop-color="#00369c" stop-opacity=".62"/><stop offset=".94" stop-color="#88cbff" stop-opacity=".5"/><stop offset=".983" stop-color="#fff" stop-opacity=".94"/><stop offset="1" stop-color="#126bf4" stop-opacity=".35"/>
+  </radialGradient>
+  <linearGradient id="film" x1=".2" y1="0" x2=".85" y2="1">
+   <stop stop-color="#fff"/><stop offset=".12" stop-color="#7eeaff"/><stop offset=".29" stop-color="#268aff" stop-opacity="0"/><stop offset=".6" stop-color="#213aff" stop-opacity=".2"/><stop offset=".78" stop-color="#cebfff"/><stop offset=".91" stop-color="#fff"/><stop offset="1" stop-color="#54ffef"/>
+  </linearGradient>
+  <linearGradient id="light" x2=".4" y2="1"><stop stop-color="white"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <filter id="soft" x="-50%" y="-60%" width="200%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+ </defs>
+ <circle cx="250" cy="250" r="246" fill="url(#water)" stroke="url(#film)" stroke-width="4"/>
+ <circle cx="250" cy="250" r="227" stroke="url(#film)" stroke-width="19" filter="url(#soft)"/>
+ <ellipse cx="245" cy="138" rx="184" ry="111" fill="url(#light)" opacity=".46" transform="rotate(-13 245 138)"/>
+ <path d="M43 248C48 98 175 19 279 31C154 54 86 117 43 248" fill="url(#film)"/>
+ <path d="M72 148Q120 44 238 36Q201 43 181 58Q118 81 72 148" fill="white"/>
+ <ellipse cx="115" cy="106" rx="52" ry="13" transform="rotate(-41 115 106)" fill="white"/>
+ <ellipse cx="65" cy="174" rx="9" ry="17" transform="rotate(23 65 174)" fill="white"/>
+ <path d="M475 279Q448 451 250 470Q443 486 475 279" fill="white"/>
+ <path d="M365 60Q468 110 471 243Q454 146 365 60" fill="#bbffff"/>
+ <path d="M41 302Q88 455 248 465Q86 430 41 302" fill="#ffdcff"/>
+ <ellipse cx="373" cy="426" rx="43" ry="7" fill="white" transform="rotate(-32 373 426)"/>
+</svg>
