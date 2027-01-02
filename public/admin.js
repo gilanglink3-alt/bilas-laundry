@@ -369,6 +369,9 @@ function updateSummary(){
 }
 add.oninput=updateSummary
 let bookings=[],sourceBooking=null
+function samePickup(a,b){
+ return a?.id===b.id&&['created','name','phone','pickupAt','pickupAddress','pickupTime'].every(k=>a[k]===b[k])
+}
 function openNew(booking=null){
  sourceBooking=booking
  add.reset();syncHandover();returning.replaceChildren();selectedAddress='';alertBox.textContent=''
@@ -395,7 +398,12 @@ async function save(id,data,previous=null,action='Pesanan dibuat'){
   const write=withPayment=>f.runTransaction(db,async tx=>{
    const old=(await tx.get(ref)).data()
    if(!previous&&old)throw Error('Kode nota sudah dipakai. Cek daftar sebelum membuat nota baru.')
-   if(previous&&(!old||old.cancelledAt||old.updated!==previous.updated||old.revision!==previous.revision))throw Error('Pesanan sudah berubah. Buka ulang dari daftar.')
+   if(previous?.booking&&data.booking===false){
+    if(!old||old.cancelledAt)throw Error('Jadwal sudah tidak aktif. Periksa menu Jadwal.')
+    if(!old.booking)throw Error('Nota sudah dibuat. Cek kode '+id+' di Pesanan.')
+    if(!old.pickedUpAt)throw Error('Tandai “Sudah dijemput” di Jadwal sebelum menyimpan.')
+    if(!samePickup(previous,{...old,id}))throw Error('Data jemput berubah. Buka kembali Buat Pesanan dari Jadwal.')
+   }else if(previous&&(!old||old.cancelledAt||old.updated!==previous.updated||old.revision!==previous.revision))throw Error('Pesanan sudah berubah. Buka ulang dari daftar.')
    const updated=Date.now(),revision=(old?.revision||0)+1
    const event={at:updated,actor:auth.currentUser?.email||auth.currentUser?.uid||'Staf',action}
    const next={...old,...data,updated,revision,history:[...(old?.history||[]),event]}
@@ -584,7 +592,7 @@ add.onsubmit=async e=>{
  try{
   if(data.delivery==='diantar')data.address=address
   if(pickupAt){data.pickupAt=pickupAt;data.pickupAddress=fields.pickupAddress.value.trim()}
-  if(sourceBooking)Object.assign(data,{booking:false,pickupAt:sourceBooking.pickupAt,pickupAddress:sourceBooking.pickupAddress,pickedUpAt:sourceBooking.pickedUpAt})
+  if(sourceBooking)data.booking=false
   await save(id,data,sourceBooking,paid?`Dibuat dan lunas · ${method}${method==='Tunai'?` · diterima ${money(cashReceived)}, kembali ${money(change)}`:''}`:'Pesanan dibuat')
   sourceBooking=null
   if(activeCode!==id)return

@@ -184,7 +184,7 @@
   $('#routeError').textContent=''
   if(b.dataset.act==='edit')return o.booking?bookingForm(o):manageOrder(o)
   if(b.dataset.act==='convert'){
-   if(activeCode!==id){
+   if(activeCode!==id||!samePickup(sourceBooking,o)){
     if(pending.has(activeCode)||activeCode&&!confirm('Ganti isian pesanan yang belum disimpan?'))return
     openNew(o)
    }
