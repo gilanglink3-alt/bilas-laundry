@@ -395,7 +395,7 @@ async function save(id,data,previous=null,action='Pesanan dibuat'){
  pending.add(id);syncIndicator()
  try{
   const {f,db,auth}=await session,ref=f.doc(db,'orders',id),tracking=f.doc(db,'tracking',id)
-  const write=withPayment=>f.runTransaction(db,async tx=>{
+  const write=(withPayment,withQuantities=false)=>f.runTransaction(db,async tx=>{
    const old=(await tx.get(ref)).data()
    if(!previous&&old)throw Error('Kode nota sudah dipakai. Cek daftar sebelum membuat nota baru.')
    if(previous?.booking&&data.booking===false){
@@ -415,12 +415,21 @@ async function save(id,data,previous=null,action='Pesanan dibuat'){
     status.paid=next.paid;status.total=next.total
    }
    if(next.v===2)status.v=2
-   if(next.lines?.length>1)status.services=[...new Set(next.lines.map(l=>l.service))]
+    if(next.lines?.length>1)status.services=[...new Set(next.lines.map(l=>l.service))]
+    if(withQuantities){
+     const lines=linesOf(next)
+     if(lines.every(l=>Number.isFinite(l.weight)&&l.weight>0)){
+      status.quantities=(status.services||[next.service]).map(id=>lines.reduce((sum,l)=>sum+(l.service===id?l.weight:0),0))
+     }
+    }
    tx.set(tracking,status)
   })
-  try{await write(true)}catch(error){
+  try{await write(true,true)}catch(error){
    if(error.code!=='permission-denied'||data.cancelledAt)throw error
-   await write(false)
+   try{await write(true)}catch(legacyError){
+    if(legacyError.code!=='permission-denied')throw legacyError
+    await write(false)
+   }
   }
  }catch(error){throw error.code?Error('Gagal menyimpan. Periksa koneksi dan akses gerai.'):error}
  finally{pending.delete(id);syncIndicator()}

@@ -8,7 +8,9 @@ service cloud.firestore {
   match /tracking/{id} {
    allow get: if id.matches('^[A-HJ-NP-Z2-9]{8}$');
    allow create, update: if admin() && id.matches('^[A-HJ-NP-Z2-9]{8}$')
-    && request.resource.data.keys().hasOnly(['service','services','step','updated','due','pickup','v','paid','total'])
+    && request.resource.data.keys().hasOnly(['service','services','quantities','step','updated','due','pickup','v','paid','total'])
+    && (!('quantities' in request.resource.data) || (request.resource.data.quantities is list
+      && request.resource.data.quantities.size() == request.resource.data.get('services',[request.resource.data.service]).size()))
     && (!request.resource.data.keys().hasAny(['paid','total']) || (
       request.resource.data.paid is bool && request.resource.data.total is int
       && request.resource.data.total >= 0))

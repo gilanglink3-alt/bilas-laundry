@@ -128,8 +128,10 @@ if(form){
     out.innerHTML=`<div class="status-head">Nota <b>${id}</b>${o.paid===true?'<span>Lunas</span>':''}</div>
     <ol class="progress" aria-label="Tahapan cucian">${steps.map((x,i)=>`<li ${i===step?'aria-current="step"':''} class="${i<step?'done':i===step?'now':''}">${x}${i===step?`<small>Tahap ${step+1} dari ${steps.length}</small>`:''}</li>`).join('')}</ol>
     ${payment?`<div class="bill-payment">${payment}</div>`:''}
-    <details ${expanded?'open':''}><summary>Rincian cucian</summary><ul class="wash-list">${ids.map(i=>{
-     const s=services[i];return `<li><b>${items[s.item].name}</b><span>${s.treatment}</span></li>`
+    <details ${expanded?'open':''}><summary>Rincian cucian</summary><ul class="wash-list">${ids.map((i,index)=>{
+     const s=services[i],qty=Array.isArray(o.quantities)&&o.quantities.length===ids.length?o.quantities[index]:null
+     const amount=Number.isFinite(qty)&&qty>0?`<strong>${qty.toLocaleString('id-ID')} ${s.unit}</strong>`:''
+     return `<li><b>${items[s.item].name}</b>${amount}<span>${s.treatment}</span></li>`
     }).join('')}</ul></details>
     ${step<last-1&&due?`<p>Estimasi selesai: <b>${due}</b></p>`:''}${step<last&&pickup?`<p>Jadwal ambil atau antar: ${pickup}</p>`:''}${step===last-1?'<p class="status-ready">Cucian sudah siap. Jika mengambil di gerai, tunjukkan kode nota ini. Untuk pesanan antar, tunggu kabar dari gerai.</p>':''}${step===last?'<p class="status-ready">Pesanan selesai. Terima kasih sudah memakai Bilas.</p>':''}<small>${o.updated?'Diperbarui '+new Date(o.updated).toLocaleString('id-ID'):''}</small>`
    },()=>{clearTimeout(timeout);failed()})

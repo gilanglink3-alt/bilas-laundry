@@ -43,6 +43,9 @@ main:has(>#cek-page){align-self:center;min-width:0}
 .wash-list{margin:4px 0 0;padding:0;list-style:none}
 .wash-list li{padding:11px 0;border-bottom:1px solid #d5ddea}
 .wash-list b{font-weight:600}
+.wash-list li:has(strong){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
+.wash-list strong{font-weight:600;color:var(--blue);font-variant-numeric:tabular-nums}
+.wash-list li:has(strong) span{grid-column:1/-1}
 .wash-list span{color:#5a6475;font-size:14px}
 #status details{border-block:1px solid var(--line);padding:0;margin-bottom:14px}
 #status .wash-list b{color:var(--ink)}
